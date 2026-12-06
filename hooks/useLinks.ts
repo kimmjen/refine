@@ -172,11 +172,12 @@ export function useLinks(options: UseLinksOptions): UseLinksReturn {
         }
 
         try {
-            await fetch(apiUrl('/api/toggle-read'), {
+            const res = await fetch(apiUrl('/api/toggle-read'), {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
                 body: JSON.stringify({ id, is_read: newStatus }),
             });
+            if (!res.ok) throw new Error('Toggle read failed');
         } catch {
             // Rollback on error
             setLinks(prev => prev.map(l => l.id === id ? { ...l, is_read: currentStatus } : l));

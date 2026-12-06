@@ -77,10 +77,11 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid', selec
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  type="button"
                   variant="ghost"
                   size="icon"
                   onClick={handleToggle}
-                  className="h-7 w-7 rounded-full text-muted-foreground hover:text-foreground shrink-0"
+                  className="h-7 w-7 rounded-full text-muted-foreground hover:text-foreground shrink-0 relative z-20"
                 >
                   {is_read ? <CheckCircle2 size={16} className="text-primary" /> : <Circle size={16} />}
                 </Button>
@@ -125,7 +126,7 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid', selec
 
   // GRID VIEW
   return (
-    <motion.div variants={cardVariants} initial="hidden" animate="visible" className="h-full">
+    <motion.div variants={cardVariants} initial="hidden" animate="visible" className="relative h-full">
       <Link href={`/link/${id}`} onClick={handleCardClick} className="block h-full group active:scale-[0.98] transition-transform duration-100">
         <Card className={cn(
           "h-full flex flex-col overflow-hidden border border-border hover:border-primary/40 transition-all rounded-xl shadow-xs hover:shadow-sm",
@@ -154,21 +155,6 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid', selec
             ) : (
               <ThumbnailFallback platform={displayPlatform} url={url} size="sm" />
             )}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={handleToggle}
-                  className="absolute top-2 right-2 h-8 w-8 rounded-md bg-background/80 backdrop-blur text-muted-foreground hover:text-foreground active:scale-90 transition-all"
-                >
-                  {is_read ? <CheckCircle2 size={14} className="text-primary" /> : <Circle size={14} />}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="left">
-                <p>{is_read ? t('mark_as_unread') : t('mark_as_read')}</p>
-              </TooltipContent>
-            </Tooltip>
           </div>
           <div className="p-3 flex flex-col gap-1.5 flex-grow">
             <div className="flex items-center gap-1.5">
@@ -179,6 +165,16 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid', selec
           </div>
         </Card>
       </Link>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={handleToggle}
+        aria-label={is_read ? t('mark_as_unread') : t('mark_as_read')}
+        className="absolute top-2 right-2 z-20 h-8 w-8 rounded-md bg-background/80 backdrop-blur text-muted-foreground hover:text-foreground active:scale-90 transition-all"
+      >
+        {is_read ? <CheckCircle2 size={14} className="text-primary" /> : <Circle size={14} />}
+      </Button>
     </motion.div>
   );
 }, (prev, next) => {
