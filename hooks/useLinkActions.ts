@@ -39,6 +39,7 @@ export function useLinkActions({ initialLink }: UseLinkActionsProps): UseLinkAct
     }, [initialLink, link.id]);
 
     const handleDelete = async () => {
+        if (!session) { router.push('/auth/login'); return; }
         if (!confirm('정말 이 링크를 삭제하시겠습니까?')) return;
         setIsDeleting(true);
 
@@ -61,6 +62,7 @@ export function useLinkActions({ initialLink }: UseLinkActionsProps): UseLinkAct
     };
 
     const handleToggleRead = async () => {
+        if (!session) { router.push('/auth/login'); return; }
         const newStatus = !link.is_read;
         const oldStatus = link.is_read;
         setLink({ ...link, is_read: newStatus });
@@ -81,6 +83,7 @@ export function useLinkActions({ initialLink }: UseLinkActionsProps): UseLinkAct
     };
 
     const handleCategoryUpdate = async (newCategory: string) => {
+        if (!session) { router.push('/auth/login'); return; }
         const oldCategory = link.category;
         setLink({ ...link, category: newCategory });
         setIsEditingCategory(false);

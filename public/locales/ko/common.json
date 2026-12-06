@@ -258,5 +258,6 @@
     "offline_title": "오프라인 상태입니다",
     "offline_description": "네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
     "offline_retry": "다시 시도",
-    "auth_continue_with_toss": "토스로 계속하기"
+    "auth_continue_with_toss": "토스로 계속하기",
+    "guest_preview_banner": "미리보기 모드 · 로그인하면 나만의 링크를 저장하고 정리할 수 있어요."
 }

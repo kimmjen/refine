@@ -6,7 +6,7 @@ import LayoutShell from '@/components/layout/LayoutShell';
 import LinkCard from '@/components/modules/LinkCard';
 import { cn } from '@/lib/utils';
 import { CATEGORIES } from '@/lib/constants';
-import RefineLogo from '@/components/common/RefineLogo';
+import { DEMO_LINKS } from '@/lib/dummy-data';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLinks } from '@/hooks/useLinks';
 import { useToast } from '@/components/common/Toast';
@@ -96,21 +96,47 @@ export default function Home() {
     setPrefilledUrl(undefined);
   };
 
-  // Recent links for display
-  const recentLinks = links.slice(0, 3);
+  const isGuest = !authLoading && !user;
 
-  if (!authLoading && !user) {
-    return (
-      <LayoutShell title="Refine">
-        <div className="flex flex-col items-center justify-center min-h-[70vh] text-center px-4">
-          <RefineLogo size={28} className="mb-6 opacity-60" />
-          <h1 className="text-xl font-semibold mb-2">{t('landing_tagline')}</h1>
-          <p className="text-sm text-muted-foreground mb-8 max-w-xs">{t('landing_subtitle')}</p>
-          <Button onClick={() => router.push('/auth/login')} className="h-9 px-5 text-xs font-medium">{t('landing_cta')}</Button>
-        </div>
-      </LayoutShell>
-    );
-  }
+  const filteredDemoLinks = DEMO_LINKS
+    .filter((item) => {
+      if (!showRead && item.is_read) return false;
+      if (selectedCategory && item.category !== selectedCategory) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const hay = `${item.title || ''} ${item.description || ''} ${item.url}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const dir = sortOrder === 'asc' ? 1 : -1;
+      if (sortBy === 'created_at') {
+        return (new Date(a.created_at).getTime() - new Date(b.created_at).getTime()) * dir;
+      }
+      return String(a[sortBy] || '').localeCompare(String(b[sortBy] || '')) * dir;
+    });
+
+  const displayLinks = isGuest ? filteredDemoLinks : links;
+  const displayTotalCount = isGuest ? DEMO_LINKS.length : totalCount;
+  const displayLoading = isGuest ? false : isLoadingLinks;
+  const displayError = isGuest ? null : linksError;
+
+  const handleOpenAddModal = () => {
+    if (isGuest) {
+      router.push('/auth/login');
+      return;
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleToggleRead = (linkId: number, currentIsRead: boolean) => {
+    if (isGuest) {
+      router.push('/auth/login');
+      return;
+    }
+    toggleRead(linkId, currentIsRead);
+  };
 
   return (
     <LayoutShell title="Library | Refine">
@@ -118,19 +144,27 @@ export default function Home() {
       <IOSGuideModal isOpen={isiOSGuideOpen} onClose={() => setIsiOSGuideOpen(false)} />
 
       <div className="max-w-6xl mx-auto pt-2 px-4 pb-20 space-y-4">
+        {isGuest && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 text-xs">
+            <span className="text-muted-foreground">{t('guest_preview_banner')}</span>
+            <Button size="sm" variant="secondary" onClick={() => router.push('/auth/login')} className="h-7 px-3 text-xs shrink-0">
+              {t('sign_in')}
+            </Button>
+          </div>
+        )}
 
         {/* Controls Row */}
         <div className="flex items-center justify-between gap-3 pt-2">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-foreground">{t('all_links')}</h2>
             <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-xs font-semibold">
-              {totalCount}
+              {displayTotalCount}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5">
             <Button 
-              onClick={() => setIsModalOpen(true)} 
+              onClick={handleOpenAddModal} 
               size="sm" 
               className="h-8 px-3 text-xs font-semibold gap-1 rounded-lg"
             >
@@ -193,7 +227,7 @@ export default function Home() {
         </div>
 
         {/* Content */}
-        {isLoadingLinks ? (
+        {displayLoading ? (
           <div className={cn("grid gap-3", viewMode === 'grid' ? "grid-cols-2 md:grid-cols-3 lg:grid-cols-4" : "grid-cols-1")}>
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="animate-pulse rounded-lg border border-border/50 overflow-hidden">
@@ -217,15 +251,15 @@ export default function Home() {
               </div>
             ))}
           </div>
-        ) : linksError ? (
+        ) : displayError ? (
           <div className="flex flex-col items-center justify-center py-20 border border-dashed border-destructive/30 rounded-lg gap-3">
             <div className="h-12 w-12 rounded-full bg-destructive/10 flex items-center justify-center">
               <AlertCircle className="h-5 w-5 text-destructive" />
             </div>
-            <p className="text-sm font-medium text-destructive">{linksError}</p>
+            <p className="text-sm font-medium text-destructive">{displayError}</p>
             <Button size="sm" variant="outline" className="mt-2" onClick={refresh}>{t('admin_refresh')}</Button>
           </div>
-        ) : links.length === 0 ? (
+        ) : displayLinks.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 border border-dashed border-border rounded-lg gap-3">
             <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
               <Search className="h-5 w-5 text-muted-foreground" />
@@ -235,7 +269,7 @@ export default function Home() {
               {searchQuery || selectedCategory ? t('try_adjusting_filters') : t('start_adding_link')}
             </p>
             {!searchQuery && !selectedCategory && (
-              <Button size="sm" className="mt-2" onClick={() => setIsModalOpen(true)}>
+              <Button size="sm" className="mt-2" onClick={handleOpenAddModal}>
                 <Plus className="h-4 w-4 mr-1" /> {t('add_link')}
               </Button>
             )}
@@ -243,16 +277,18 @@ export default function Home() {
         ) : (
           <>
             <div className={cn("grid gap-3", viewMode === 'grid' ? "grid-cols-2 md:grid-cols-3 lg:grid-cols-4" : "grid-cols-1")}>
-              {links.map((link, i) => <LinkCard key={link.id} link={link} delay={i} onToggleRead={toggleRead} viewMode={viewMode} />)}
+              {displayLinks.map((link, i) => <LinkCard key={link.id} link={link} delay={i} onToggleRead={handleToggleRead} viewMode={viewMode} />)}
             </div>
 
             {/* Infinite Scroll Trigger */}
-            <div ref={loadMoreRef} className="py-4 flex justify-center">
-              {isLoadingMore && <Loader2 className="animate-spin text-muted-foreground" size={20} />}
-              {!hasMore && links.length > 20 && (
-                <p className="text-xs text-muted-foreground">{t('all_items_loaded', { count: totalCount })}</p>
-              )}
-            </div>
+            {!isGuest && (
+              <div ref={loadMoreRef} className="py-4 flex justify-center">
+                {isLoadingMore && <Loader2 className="animate-spin text-muted-foreground" size={20} />}
+                {!hasMore && links.length > 20 && (
+                  <p className="text-xs text-muted-foreground">{t('all_items_loaded', { count: totalCount })}</p>
+                )}
+              </div>
+            )}
           </>
         )}
       </div>

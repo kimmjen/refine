@@ -17,6 +17,8 @@ import nextI18NextConfig from '@/next-i18next.config.js';
 import type { GetServerSideProps } from 'next';
 
 import { createSupabaseServerClient } from '@/lib/supabase';
+import { getDemoLinkDetail } from '@/lib/dummy-data';
+import { apiUrl } from '@/lib/api-url';
 
 export const getServerSideProps: GetServerSideProps = async ({ locale, params }) => {
   const translations = await serverSideTranslations(locale ?? 'en', ['common'], nextI18NextConfig);
@@ -94,7 +96,7 @@ export default function LinkDetail({ initialDetail }: { initialDetail?: LinkDeta
   const fetcher = React.useMemo(() => createFetcher(session?.access_token), [session?.access_token]);
 
   const { data, error, isLoading } = useSWR<LinkDetailData>(
-    id && session ? `/api/link/${id}` : null,
+    id && session ? apiUrl(`/api/link/${id}`) : null,
     fetcher,
     {
       fallbackData: initialDetail || undefined,
@@ -103,9 +105,11 @@ export default function LinkDetail({ initialDetail }: { initialDetail?: LinkDeta
     }
   );
 
-  const initialLink = data?.link || initialDetail?.link;
-  const metadata = data?.metadata || initialDetail?.metadata || null;
-  const images = data?.images || initialDetail?.images || [];
+  const demoDetail = !session && id && !Array.isArray(id) ? getDemoLinkDetail(Number(id)) : null;
+
+  const initialLink = data?.link || initialDetail?.link || demoDetail?.link;
+  const metadata = data?.metadata || initialDetail?.metadata || demoDetail?.metadata || null;
+  const images = data?.images || initialDetail?.images || demoDetail?.images || [];
 
   const safeInitialLink = React.useMemo(() => initialLink || {} as SharedLink, [initialLink]);
 
