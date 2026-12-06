@@ -1,8 +1,9 @@
-import React, { memo } from 'react';
+import React, { memo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CheckCircle2, Circle, Check } from 'lucide-react';
 import PlatformIcon from '../common/PlatformIcon';
+import ThumbnailFallback from '../common/ThumbnailFallback';
 import { formatDate, cn } from '@/lib/utils';
 import { SharedLink } from '@/types/db';
 import { MouseEvent } from 'react';
@@ -25,6 +26,7 @@ interface LinkCardProps {
 
 const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid', selectionMode = false, isSelected = false, onSelectToggle }: LinkCardProps) => {
   const { t } = useTranslation('common');
+  const [imgError, setImgError] = useState(false);
   const { id, title, url, created_at, platform, category, is_read, image_url } = link;
   const displayPlatform = platform || 'Website';
   const displayCategory = category || t('etc');
@@ -139,12 +141,18 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid', selec
                 <Check size={14} />
               </div>
             )}
-            {image_url ? (
-              <Image src={image_url} alt="" fill unoptimized className="object-cover" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
+            {image_url && !imgError ? (
+              <Image
+                src={image_url}
+                alt=""
+                fill
+                unoptimized
+                onError={() => setImgError(true)}
+                className="object-cover"
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              />
             ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <PlatformIcon platform={displayPlatform} size={32} className="text-muted-foreground/30" />
-              </div>
+              <ThumbnailFallback platform={displayPlatform} url={url} size="sm" />
             )}
             <Tooltip>
               <TooltipTrigger asChild>

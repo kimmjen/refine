@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ExternalLink, Calendar, MoreVertical, PlayCircle, Share2, Tag, Trash2, Loader2, Edit3, Copy, Check, Globe } from 'lucide-react';
 import { formatDate, cn } from '@/lib/utils';
 import PlatformIcon from '@/components/common/PlatformIcon';
+import ThumbnailFallback from '@/components/common/ThumbnailFallback';
 import {
   Carousel,
   CarouselContent,
@@ -42,6 +43,7 @@ export default function LinkDetailCard({
   const { t } = useTranslation('common');
   const [isExpanded, setIsExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   const displayPlatform = link.platform || 'Website';
   const displayImage = images.length > 0 ? images[0] : link.image_url;
@@ -153,12 +155,13 @@ export default function LinkDetailCard({
             <CarouselNext className="right-2 opacity-0 group-hover:opacity-100 transition-opacity" />
           </Carousel>
         </div>
-      ) : displayImage ? (
+      ) : displayImage && !imgError ? (
         <div className="mb-6 rounded-2xl overflow-hidden shadow-sm border border-border/60 bg-muted/20 relative group">
           <div className="aspect-video w-full flex items-center justify-center bg-black/5 dark:bg-white/5 overflow-hidden">
             <img
               src={displayImage}
               alt={link.title || 'Cover'}
+              onError={() => setImgError(true)}
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
 
@@ -174,7 +177,11 @@ export default function LinkDetailCard({
             )}
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div className="mb-6 rounded-2xl overflow-hidden shadow-sm border border-border/60 aspect-video">
+          <ThumbnailFallback platform={displayPlatform} url={link.url} size="lg" />
+        </div>
+      )}
 
       {/* 5. 설명 & 본문 카드 */}
       <div className="bg-card rounded-2xl border border-border p-5 shadow-xs mb-4">
