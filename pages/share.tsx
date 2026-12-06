@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Loader2, AlertTriangle, ExternalLink, Sparkles } from 'lucide-react';
 import Head from 'next/head';
-import { CATEGORIES } from '@/lib/constants';
+import { CATEGORIES, MAX_LINKS_PER_USER } from '@/lib/constants';
 import { formatDate, cn } from '@/lib/utils';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
 import { apiUrl } from '@/lib/api-url';
@@ -105,7 +105,13 @@ export default function SharePage() {
         headers,
         body: JSON.stringify({ ...linkData, category: selectedCategory }),
       });
-      if (!response.ok) throw new Error(t('share_save_failed'));
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        if (body.error === 'LINK_LIMIT_REACHED') {
+          throw new Error(t('link_limit_reached', { limit: body.limit ?? MAX_LINKS_PER_USER }));
+        }
+        throw new Error(t('share_save_failed'));
+      }
       const { linkId } = await response.json();
 
       if (linkId) {

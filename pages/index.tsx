@@ -5,7 +5,7 @@ import { Plus, LayoutGrid, List as ListIcon, Search, X, Loader2, Eye, EyeOff, Re
 import LayoutShell from '@/components/layout/LayoutShell';
 import LinkCard from '@/components/modules/LinkCard';
 import { cn } from '@/lib/utils';
-import { CATEGORIES } from '@/lib/constants';
+import { CATEGORIES, MAX_LINKS_PER_USER } from '@/lib/constants';
 import { DEMO_LINKS } from '@/lib/dummy-data';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLinks } from '@/hooks/useLinks';
@@ -158,7 +158,7 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-foreground">{t('all_links')}</h2>
             <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-xs font-semibold">
-              {displayTotalCount}
+              {isGuest ? displayTotalCount : `${displayTotalCount} / ${MAX_LINKS_PER_USER}`}
             </span>
           </div>
 

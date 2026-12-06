@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from 'next-i18next';
 import { apiUrl } from '@/lib/api-url';
+import { MAX_LINKS_PER_USER } from '@/lib/constants';
 
 interface AddLinkModalProps {
   isOpen: boolean;
@@ -61,7 +62,13 @@ export default function AddLinkModal({ isOpen, onClose, onSuccess, initialUrl }:
     setLoading(true); setError('');
     try {
       const res = await fetch(apiUrl('/api/save-shared-content'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` }, body: JSON.stringify(formData) });
-      if (!res.ok) throw new Error((await res.json()).error || 'Failed');
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        if (body.error === 'LINK_LIMIT_REACHED') {
+          throw new Error(t('link_limit_reached', { limit: body.limit ?? MAX_LINKS_PER_USER }));
+        }
+        throw new Error(body.error || 'Failed');
+      }
       const { linkId } = await res.json();
 
       if (linkId) {

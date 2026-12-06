@@ -250,6 +250,7 @@ describe('API: save-shared-content', () => {
         const insertBuilder = {
             insert: vi.fn().mockReturnThis(),
             select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockResolvedValue({ count: 0, error: null }),
             single: vi.fn().mockResolvedValue({ data: insertedRow, error: null }),
         };
         const mockSupabase = { from: vi.fn().mockReturnValue(insertBuilder) };
@@ -273,6 +274,32 @@ describe('API: save-shared-content', () => {
         expect(mockExtractTags).not.toHaveBeenCalled();
         expect(mockUploadImage).not.toHaveBeenCalled();
         expect(mockCollectPlatformMetadata).not.toHaveBeenCalled();
+    });
+
+    it('returns 403 LINK_LIMIT_REACHED when user has reached 100 links', async () => {
+        vi.resetModules();
+        vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'user-limit-test' }) }));
+        vi.doMock('@/lib/platforms', () => ({ detectPlatform: vi.fn().mockReturnValue('web') }));
+        const queryBuilder = {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockResolvedValue({ count: 100, error: null }),
+        };
+        vi.doMock('@/lib/supabase', () => ({
+            createSupabaseServerClient: vi.fn().mockReturnValue({ from: vi.fn().mockReturnValue(queryBuilder) }),
+        }));
+
+        const { default: handler } = await import('../pages/api/save-shared-content');
+        const req = createMockReq({
+            method: 'POST',
+            body: { url: 'https://example.com', title: 'Over Limit' },
+            socket: { remoteAddress: '127.0.0.1' } as NextApiRequest['socket'],
+        });
+        const res = createMockRes();
+
+        await handler(req, res);
+
+        expect(res._status).toBe(403);
+        expect(res._json).toEqual({ error: 'LINK_LIMIT_REACHED', limit: 100 });
     });
 });
 

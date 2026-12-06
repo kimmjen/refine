@@ -3,6 +3,7 @@ import { detectPlatform } from '@/lib/platforms';
 import { getAuthUser } from '@/lib/auth';
 import { createSupabaseServerClient } from '@/lib/supabase';
 import { applyRateLimit } from '@/lib/server/rate-limit';
+import { MAX_LINKS_PER_USER } from '@/lib/constants';
 
 /**
  * 빠른 저장 (Stage 1)
@@ -30,6 +31,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const supabase = createSupabaseServerClient();
+
+    const { count, error: countError } = await supabase
+      .from('shared_links')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id);
+
+    if (countError) throw countError;
+    if (count !== null && count >= MAX_LINKS_PER_USER) {
+      return res.status(403).json({ error: 'LINK_LIMIT_REACHED', limit: MAX_LINKS_PER_USER });
+    }
+
     const platformName = detectPlatform(url);
 
     const { data: insertedLink, error } = await supabase

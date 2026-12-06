@@ -259,5 +259,6 @@
     "offline_description": "Please check your network connection and try again.",
     "offline_retry": "Retry",
     "auth_continue_with_toss": "Continue with Toss",
-    "guest_preview_banner": "Preview mode — Sign in to save and organize your own links."
+    "guest_preview_banner": "Preview mode — Sign in to save and organize your own links.",
+    "link_limit_reached": "You've reached the limit of {{limit}} links. Delete unused links to save more."
 }
