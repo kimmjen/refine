@@ -106,9 +106,21 @@ export default function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : !isLoading && (
-            <Button asChild size="sm" className="h-8 px-3 rounded-lg text-xs">
-              <Link href="/auth/login">{t('sign_in')}</Link>
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={switchLocale}
+                className="h-8 px-2.5 rounded-lg text-xs text-muted-foreground hover:text-foreground gap-1"
+                aria-label="Switch language"
+              >
+                <Languages size={14} />
+                <span>{router.locale === 'ko' ? 'EN' : '한국어'}</span>
+              </Button>
+              <Button asChild size="sm" className="h-8 px-3 rounded-lg text-xs">
+                <Link href="/auth/login">{t('sign_in')}</Link>
+              </Button>
+            </div>
           )}
         </div>
       </Card>

@@ -22,6 +22,9 @@ const nextConfig = {
   i18n: i18nConfig.i18n,
   reactCompiler: true,
   reactStrictMode: true,
+  outputFileTracingIncludes: {
+    '/**': ['./public/locales/**/*'],
+  },
 
   async headers() {
     return [
