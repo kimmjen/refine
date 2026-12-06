@@ -34,7 +34,7 @@ try {
     const replaced = original
       .replace(/export const getServerSideProps[\s\S]*?\n\};\n/, '')
       .replace(/import \{ createSupabaseServerClient \} from '@\/lib\/supabase';\n/, '');
-    const withStatic = `${replaced}\nexport const getStaticPaths = async () => ({ paths: ['999', '998', '997', '996'].map((id) => ({ params: { id } })), fallback: false });\nexport const getStaticProps = async () => ({ props: {} });\n`;
+    const withStatic = `${replaced}\nexport const getStaticPaths = async () => ({ paths: ['999', '998', '997', '996'].map((id) => ({ params: { id } })), fallback: false });\nexport const getStaticProps = async () => ({ props: { ...(await serverSideTranslations('ko', ['common'], nextI18NextConfig)) } });\n`;
     fs.writeFileSync(linkDetailPath, withStatic, 'utf8');
   }
 

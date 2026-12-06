@@ -21,7 +21,7 @@ import { getDemoLinkDetail } from '@/lib/dummy-data';
 import { apiUrl } from '@/lib/api-url';
 
 export const getServerSideProps: GetServerSideProps = async ({ locale, params }) => {
-  const translations = await serverSideTranslations(locale ?? 'en', ['common'], nextI18NextConfig);
+  const translations = await serverSideTranslations(locale ?? nextI18NextConfig.i18n.defaultLocale, ['common'], nextI18NextConfig);
   const id = params?.id;
   
   if (!id || Array.isArray(id)) {

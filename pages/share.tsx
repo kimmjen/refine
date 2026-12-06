@@ -30,7 +30,7 @@ interface DuplicateInfo {
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
   props: {
-    ...(await serverSideTranslations(locale ?? 'en', ['common'], nextI18NextConfig)),
+    ...(await serverSideTranslations(locale ?? nextI18NextConfig.i18n.defaultLocale, ['common'], nextI18NextConfig)),
   },
 });
 

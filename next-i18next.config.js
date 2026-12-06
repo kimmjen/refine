@@ -3,7 +3,7 @@ const path = require('path');
 /** @type {import('next-i18next').UserConfig} */
 module.exports = {
     i18n: {
-        defaultLocale: 'en',
+        defaultLocale: process.env.BUILD_TARGET === 'toss' ? 'ko' : 'en',
         locales: ['en', 'ko'],
         localeDetection: false,
     },

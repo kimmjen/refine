@@ -19,7 +19,7 @@ import type { GetStaticProps } from 'next';
 
 // 통계는 클라이언트에서 user_id로 조회 (서버 클라이언트는 RLS를 우회하므로 SSR에서 쓰면 전체 사용자 합계가 노출됨)
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: await serverSideTranslations(locale ?? 'en', ['common'], nextI18NextConfig),
+  props: await serverSideTranslations(locale ?? nextI18NextConfig.i18n.defaultLocale, ['common'], nextI18NextConfig),
 });
 
 interface UserStats {

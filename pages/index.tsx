@@ -27,7 +27,7 @@ import nextI18NextConfig from '@/next-i18next.config.js';
 
 export const getStaticProps = async ({ locale }: { locale?: string }) => ({
   props: {
-    ...(await serverSideTranslations(locale ?? 'en', ['common'], nextI18NextConfig)),
+    ...(await serverSideTranslations(locale ?? nextI18NextConfig.i18n.defaultLocale, ['common'], nextI18NextConfig)),
   },
 });
 
