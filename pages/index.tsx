@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
-import { Plus, LayoutGrid, List as ListIcon, Search, X, Loader2, Eye, EyeOff, RefreshCcw, ArrowUpDown, AlertCircle, CheckSquare, Trash2, Download } from 'lucide-react';
+import { Plus, LayoutGrid, List as ListIcon, Search, X, Loader2, Eye, EyeOff, RefreshCcw, ArrowUpDown, AlertCircle, CheckSquare, Trash2 } from 'lucide-react';
 import LayoutShell from '@/components/layout/LayoutShell';
 import LinkCard from '@/components/modules/LinkCard';
 import { cn } from '@/lib/utils';
 import { CATEGORIES, MAX_LINKS_PER_USER } from '@/lib/constants';
 import { DEMO_LINKS } from '@/lib/dummy-data';
 import { useAuth } from '@/contexts/AuthContext';
-import { createSupabaseBrowserClient } from '@/lib/supabase';
 import { apiUrl } from '@/lib/api-url';
 import { useLinks } from '@/hooks/useLinks';
 import { useToast } from '@/components/common/Toast';
@@ -185,76 +184,6 @@ export default function Home() {
     }
   };
 
-  const handleDeleteAll = async () => {
-    if (!session) return;
-    if (!confirm(t('confirm_delete_all'))) return;
-    setIsDeletingBulk(true);
-    try {
-      const res = await fetch(apiUrl('/api/delete-link'), {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ all: true }),
-      });
-      if (!res.ok) throw new Error('Delete all failed');
-      toast(t('deleted_success'), 'success');
-      exitSelectionMode();
-      refresh();
-    } catch {
-      toast('Failed to delete all', 'error');
-    } finally {
-      setIsDeletingBulk(false);
-    }
-  };
-
-  const handleExport = async (format: 'json' | 'csv') => {
-    try {
-      let rows = DEMO_LINKS;
-      if (!isGuest && user) {
-        const supabase = createSupabaseBrowserClient();
-        const { data, error } = await supabase
-          .from('shared_links')
-          .select('id,url,title,description,platform,category,is_read,created_at')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false });
-        if (error) throw error;
-        rows = (data || []) as typeof DEMO_LINKS;
-      }
-
-      const dateTag = new Date().toISOString().slice(0, 10);
-      let content = '';
-      let mime = 'application/json;charset=utf-8';
-      let filename = `refine-links-${dateTag}.json`;
-
-      if (format === 'json') {
-        content = JSON.stringify(rows, null, 2);
-      } else {
-        const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-        const header = ['id', 'title', 'url', 'platform', 'category', 'is_read', 'created_at', 'description'].join(',');
-        const lines = rows.map((r) =>
-          [r.id, r.title, r.url, r.platform, r.category, r.is_read, r.created_at, r.description].map(escapeCsv).join(',')
-        );
-        content = `\uFEFF${[header, ...lines].join('\n')}`;
-        mime = 'text/csv;charset=utf-8';
-        filename = `refine-links-${dateTag}.csv`;
-      }
-
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch {
-      toast('Export failed', 'error');
-    }
-  };
-
   return (
     <LayoutShell title="Library | Refine">
       <AddLinkModal isOpen={isModalOpen} onClose={handleModalClose} onSuccess={refresh} initialUrl={prefilledUrl} />
@@ -271,49 +200,35 @@ export default function Home() {
         )}
 
         {/* Controls Row */}
-        <div className="flex items-center justify-between gap-3 pt-2">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-foreground">{t('all_links')}</h2>
-            <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-xs font-semibold">
+        <div className="flex items-center justify-between gap-2 pt-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <h2 className="text-base font-bold text-foreground truncate">{t('all_links')}</h2>
+            <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-xs font-semibold shrink-0">
               {isGuest ? displayTotalCount : `${displayTotalCount} / ${MAX_LINKS_PER_USER}`}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             {!isGuest && displayLinks.length > 0 && (
               <Button
                 variant={selectionMode ? "secondary" : "outline"}
                 size="sm"
                 onClick={() => (selectionMode ? exitSelectionMode() : setSelectionMode(true))}
                 className="h-8 px-2.5 text-xs gap-1 rounded-lg"
+                aria-label={selectionMode ? t('cancel') : t('select_mode')}
               >
                 <CheckSquare size={13} />
                 <span className="hidden sm:inline">{selectionMode ? t('cancel') : t('select_mode')}</span>
               </Button>
             )}
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs gap-1" aria-label={t('export_links')}>
-                  <Download size={13} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40 rounded-xl p-1">
-                <DropdownMenuItem onClick={() => handleExport('json')} className="rounded-lg text-xs">
-                  {t('export_json')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleExport('csv')} className="rounded-lg text-xs">
-                  {t('export_csv')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
             <Button 
               onClick={handleOpenAddModal} 
               size="sm" 
-              className="h-8 px-3 text-xs font-semibold gap-1 rounded-lg"
+              className="h-8 px-2.5 sm:px-3 text-xs font-semibold gap-1 rounded-lg"
             >
-              <Plus size={14} /> {t('add_link')}
+              <Plus size={14} />
+              <span className="hidden xs:inline sm:inline">{t('add_link')}</span>
             </Button>
 
             <DropdownMenu>
@@ -366,30 +281,21 @@ export default function Home() {
               >
                 <Trash2 size={12} /> {t('delete_selected')}
               </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={isDeletingBulk}
-                onClick={handleDeleteAll}
-                className="h-7 px-2.5 text-xs text-destructive hover:text-destructive"
-              >
-                {t('delete_all')}
-              </Button>
             </div>
           </div>
         )}
 
         {/* Search & Filters */}
-        <div className="flex flex-col sm:flex-row gap-2">
-          <div className="relative flex-grow">
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
             <Input placeholder={t('search')} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-9 pl-8 pr-8 text-sm rounded-md" />
-            {searchQuery && <Button variant="ghost" size="icon" onClick={() => setSearchQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground hover:text-foreground"><X size={14} /></Button>}
+            {searchQuery && <Button variant="ghost" size="icon" onClick={() => setSearchQuery('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground hover:text-foreground"><X size={14} /></Button>}
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => setShowRead(!showRead)} className={cn("h-9 px-3 text-xs gap-1.5", !showRead && "bg-muted")}>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button variant="outline" size="sm" onClick={() => setShowRead(!showRead)} className={cn("h-9 px-2.5 sm:px-3 text-xs gap-1.5", !showRead && "bg-muted")}>
               {showRead ? <Eye size={14} /> : <EyeOff size={14} />}
-              {showRead ? t('all_links') : t('unread')}
+              <span>{showRead ? t('all_links') : t('unread')}</span>
             </Button>
             <Button variant="outline" size="icon" onClick={refresh} className="h-9 w-9"><RefreshCcw size={14} /></Button>
           </div>

@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Image from 'next/image';
-import { ArrowLeft, Download, LogOut, Loader2, Moon, Sun, Monitor, Tag, Languages, ChevronRight, Bookmark, CheckCircle2, FolderHeart } from 'lucide-react';
+import { ArrowLeft, Download, LogOut, Loader2, Moon, Sun, Monitor, Tag, Languages, ChevronRight, Bookmark, CheckCircle2, FolderHeart, Trash2 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/contexts/AuthContext';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
+import { apiUrl } from '@/lib/api-url';
 import LayoutShell from '@/components/layout/LayoutShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -29,10 +30,11 @@ interface UserStats {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, isLoading, signOut } = useAuth();
+  const { user, session, isLoading, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [stats, setStats] = useState<UserStats | null>(null);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
   const [loadingStats, setLoadingStats] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const { t } = useTranslation('common');
@@ -87,6 +89,56 @@ export default function ProfilePage() {
       URL.revokeObjectURL(url);
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    if (!user) return;
+    setIsExporting(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { data: links } = await supabase
+        .from('shared_links')
+        .select('id,title,url,platform,category,is_read,created_at,description')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+      const rows = links || [];
+      const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+      const header = ['id', 'title', 'url', 'platform', 'category', 'is_read', 'created_at', 'description'].join(',');
+      const lines = rows.map((r) =>
+        [r.id, r.title, r.url, r.platform, r.category, r.is_read, r.created_at, r.description].map(escapeCsv).join(',')
+      );
+      const csv = `\uFEFF${[header, ...lines].join('\n')}`;
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `refine-export-${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    if (!session) return;
+    if (!confirm(t('confirm_delete_all'))) return;
+    setIsDeletingAll(true);
+    try {
+      const res = await fetch(apiUrl('/api/delete-link'), {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ all: true }),
+      });
+      if (!res.ok) throw new Error('Delete all failed');
+      setStats({ totalLinks: 0, readLinks: 0, unreadLinks: 0 });
+      alert(t('deleted_success'));
+    } finally {
+      setIsDeletingAll(false);
     }
   };
 
@@ -270,8 +322,44 @@ export default function ProfilePage() {
                     {isExporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-foreground">{t('settings_export')}</p>
+                    <p className="text-xs font-semibold text-foreground">{t('settings_export')} (JSON)</p>
                     <p className="text-[11px] text-muted-foreground">저장된 전체 링크 JSON 파일로 내보내기</p>
+                  </div>
+                </div>
+                <ChevronRight size={16} className="text-muted-foreground/60" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={isExporting}
+                className="w-full flex items-center justify-between p-3.5 hover:bg-muted/50 transition-colors text-left disabled:opacity-50"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center">
+                    {isExporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-foreground">{t('export_csv')}</p>
+                    <p className="text-[11px] text-muted-foreground">엑셀/스프레드시트용 CSV 파일로 내보내기</p>
+                  </div>
+                </div>
+                <ChevronRight size={16} className="text-muted-foreground/60" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDeleteAll}
+                disabled={isDeletingAll || (stats?.totalLinks ?? 0) === 0}
+                className="w-full flex items-center justify-between p-3.5 hover:bg-destructive/5 transition-colors text-left disabled:opacity-50"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center">
+                    {isDeletingAll ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-destructive">{t('delete_all')}</p>
+                    <p className="text-[11px] text-muted-foreground">저장된 모든 링크 한 번에 비우기</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-muted-foreground/60" />
