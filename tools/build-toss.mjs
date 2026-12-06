@@ -46,6 +46,7 @@ try {
     env: {
       ...process.env,
       BUILD_TARGET: 'toss',
+      NEXT_PUBLIC_IS_TOSS_APP: 'true',
       NEXT_PUBLIC_API_BASE_URL: apiBase,
     },
   });

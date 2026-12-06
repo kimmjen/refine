@@ -19,6 +19,7 @@ import type { GetServerSideProps } from 'next';
 import { createSupabaseServerClient } from '@/lib/supabase';
 import { getDemoLinkDetail } from '@/lib/dummy-data';
 import { apiUrl } from '@/lib/api-url';
+import { isTossApp } from '@/lib/toss';
 
 export const getServerSideProps: GetServerSideProps = async ({ locale, params }) => {
   const translations = await serverSideTranslations(locale ?? nextI18NextConfig.i18n.defaultLocale, ['common'], nextI18NextConfig);
@@ -92,6 +93,7 @@ export default function LinkDetail({ initialDetail }: { initialDetail?: LinkDeta
   const { t } = useTranslation('common');
   const { session } = useAuth();
   const { id } = router.query;
+  const inTossApp = isTossApp();
 
   const fetcher = React.useMemo(() => createFetcher(session?.access_token), [session?.access_token]);
 
@@ -150,17 +152,19 @@ export default function LinkDetail({ initialDetail }: { initialDetail?: LinkDeta
   return (
     <LayoutShell title={link.title || t('link_default_title')}>
       <div className="max-w-2xl mx-auto px-4 pt-1 pb-24 relative">
-        <div className="flex items-center justify-between mb-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.back()}
-            className="h-9 px-3 -ml-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 flex items-center gap-1.5 transition-colors"
-          >
-            <ArrowLeft size={18} />
-            <span className="text-xs font-medium">{t('go_back')}</span>
-          </Button>
-        </div>
+        {!inTossApp && (
+          <div className="flex items-center justify-between mb-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.back()}
+              className="h-9 px-3 -ml-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 flex items-center gap-1.5 transition-colors"
+            >
+              <ArrowLeft size={18} />
+              <span className="text-xs font-medium">{t('go_back')}</span>
+            </Button>
+          </div>
+        )}
 
         <LinkDetailCard
           link={link}

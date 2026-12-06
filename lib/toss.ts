@@ -8,6 +8,11 @@ export function isTossWebView(): boolean {
   return Boolean((window as unknown as { ReactNativeWebView?: unknown }).ReactNativeWebView);
 }
 
+export function isTossApp(): boolean {
+  if (process.env.NEXT_PUBLIC_IS_TOSS_APP === 'true') return true;
+  return isTossWebView();
+}
+
 export async function loginWithTossBridge(): Promise<{ authorizationCode: string; referrer: string }> {
   const { appLogin } = await import('@apps-in-toss/web-framework');
   return appLogin();

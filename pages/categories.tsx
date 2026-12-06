@@ -8,6 +8,7 @@ import { ArrowLeft, Plus, Trash2, GripVertical, Loader2, Tag } from 'lucide-reac
 import { useAuth } from '@/contexts/AuthContext';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
 import { apiUrl } from '@/lib/api-url';
+import { isTossApp } from '@/lib/toss';
 import LayoutShell from '@/components/layout/LayoutShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -213,9 +214,11 @@ export default function CategoriesPage() {
             <Head><title>{t('category_management')} - Refine</title></Head>
             <LayoutShell>
                 <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
-                    <Button asChild variant="ghost" size="sm" className="gap-1.5 text-muted-foreground mb-4">
-                        <Link href="/"><ArrowLeft size={14} />{t('back')}</Link>
-                    </Button>
+                    {!isTossApp() && (
+                        <Button asChild variant="ghost" size="sm" className="gap-1.5 text-muted-foreground mb-4">
+                            <Link href="/"><ArrowLeft size={14} />{t('back')}</Link>
+                        </Button>
+                    )}
 
                     <div className="flex items-center gap-3">
                         <Tag size={20} className="text-primary" />

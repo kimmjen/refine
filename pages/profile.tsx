@@ -7,6 +7,7 @@ import { useTheme } from 'next-themes';
 import { useAuth } from '@/contexts/AuthContext';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
 import { apiUrl } from '@/lib/api-url';
+import { isTossApp } from '@/lib/toss';
 import LayoutShell from '@/components/layout/LayoutShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -38,6 +39,7 @@ export default function ProfilePage() {
   const [loadingStats, setLoadingStats] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const { t } = useTranslation('common');
+  const inTossApp = isTossApp();
 
   useEffect(() => setMounted(true), []);
   useEffect(() => {
@@ -163,18 +165,20 @@ export default function ProfilePage() {
       <LayoutShell>
         <div className="max-w-md mx-auto px-4 pt-2 pb-20 space-y-4">
           {/* 상단 백버튼 */}
-          <div className="flex items-center justify-between mb-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.back()}
-              className="h-9 px-3 -ml-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 flex items-center gap-1.5 transition-colors"
-            >
-              <ArrowLeft size={18} />
-              <span className="text-xs font-medium">{t('go_back')}</span>
-            </Button>
-            <span className="text-sm font-semibold pr-2">{t('settings')}</span>
-          </div>
+          {!inTossApp && (
+            <div className="flex items-center justify-between mb-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.back()}
+                className="h-9 px-3 -ml-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 flex items-center gap-1.5 transition-colors"
+              >
+                <ArrowLeft size={18} />
+                <span className="text-xs font-medium">{t('go_back')}</span>
+              </Button>
+              <span className="text-sm font-semibold pr-2">{t('settings')}</span>
+            </div>
+          )}
 
           {/* 1. 프로필 카드 */}
           <Card className="rounded-2xl border border-border shadow-xs overflow-hidden">

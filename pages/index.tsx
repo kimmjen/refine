@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
-import { Plus, LayoutGrid, List as ListIcon, Search, X, Loader2, Eye, EyeOff, RefreshCcw, ArrowUpDown, AlertCircle, CheckSquare, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { Plus, LayoutGrid, List as ListIcon, Search, X, Loader2, Eye, EyeOff, RefreshCcw, ArrowUpDown, AlertCircle, CheckSquare, Trash2, Settings } from 'lucide-react';
 import LayoutShell from '@/components/layout/LayoutShell';
 import LinkCard from '@/components/modules/LinkCard';
 import { cn } from '@/lib/utils';
@@ -9,6 +10,7 @@ import { CATEGORIES, MAX_LINKS_PER_USER } from '@/lib/constants';
 import { DEMO_LINKS } from '@/lib/dummy-data';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiUrl } from '@/lib/api-url';
+import { isTossApp } from '@/lib/toss';
 import { useLinks } from '@/hooks/useLinks';
 import { useToast } from '@/components/common/Toast';
 import { Button } from "@/components/ui/button";
@@ -259,6 +261,12 @@ export default function Home() {
                 <TabsTrigger value="list" className="h-full px-2 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-sm"><ListIcon size={13} /></TabsTrigger>
               </TabsList>
             </Tabs>
+
+            {isTossApp() && !isGuest && (
+              <Button asChild variant="outline" size="icon" className="h-8 w-8 rounded-lg" aria-label={t('settings')}>
+                <Link href="/profile"><Settings size={14} /></Link>
+              </Button>
+            )}
           </div>
         </div>
 
