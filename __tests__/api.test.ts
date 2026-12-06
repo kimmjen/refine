@@ -312,13 +312,13 @@ describe('API: save-shared-content', () => {
         expect(mockCollectPlatformMetadata).not.toHaveBeenCalled();
     });
 
-    it('returns 403 LINK_LIMIT_REACHED when user has reached 100 links', async () => {
+    it('returns 403 LINK_LIMIT_REACHED when user has reached 30 links', async () => {
         vi.resetModules();
         vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'user-limit-test' }), isAdminUser: vi.fn().mockResolvedValue(false) }));
         vi.doMock('@/lib/platforms', () => ({ detectPlatform: vi.fn().mockReturnValue('web') }));
         const queryBuilder = {
             select: vi.fn().mockReturnThis(),
-            eq: vi.fn().mockResolvedValue({ count: 100, error: null }),
+            eq: vi.fn().mockResolvedValue({ count: 30, error: null }),
         };
         vi.doMock('@/lib/supabase', () => ({
             createSupabaseServerClient: vi.fn().mockReturnValue({ from: vi.fn().mockReturnValue(queryBuilder) }),
@@ -335,10 +335,10 @@ describe('API: save-shared-content', () => {
         await handler(req, res);
 
         expect(res._status).toBe(403);
-        expect(res._json).toEqual({ error: 'LINK_LIMIT_REACHED', limit: 100 });
+        expect(res._json).toEqual({ error: 'LINK_LIMIT_REACHED', limit: 30 });
     });
 
-    it('allows admin users to bypass the 100-link limit', async () => {
+    it('allows admin users to bypass the 30-link limit', async () => {
         vi.resetModules();
         vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'admin-1' }), isAdminUser: vi.fn().mockResolvedValue(true) }));
         vi.doMock('@/lib/platforms', () => ({ detectPlatform: vi.fn().mockReturnValue('web') }));

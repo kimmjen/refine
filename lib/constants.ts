@@ -11,6 +11,6 @@ export const CATEGORIES = [
 export const DEFAULT_CATEGORIES = CATEGORIES;
 
 // 사용자당 최대 저장 가능한 링크 수
-export const MAX_LINKS_PER_USER = 100;
+export const MAX_LINKS_PER_USER = 30;
 
 
