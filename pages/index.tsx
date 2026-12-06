@@ -260,7 +260,7 @@ export default function Home() {
       <AddLinkModal isOpen={isModalOpen} onClose={handleModalClose} onSuccess={refresh} initialUrl={prefilledUrl} />
       <IOSGuideModal isOpen={isiOSGuideOpen} onClose={() => setIsiOSGuideOpen(false)} />
 
-      <div className="max-w-6xl mx-auto pt-2 px-4 pb-20 space-y-4">
+      <div className="max-w-6xl mx-auto pt-2 px-3 sm:px-4 pb-20 space-y-4">
         {isGuest && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 text-xs">
             <span className="text-muted-foreground">{t('guest_preview_banner')}</span>
@@ -396,7 +396,7 @@ export default function Home() {
         </div>
 
         {/* Category Filters */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide -mx-3 px-3 sm:mx-0 sm:px-0">
           <Button variant={selectedCategory === null ? "secondary" : "ghost"} size="sm" onClick={() => setSelectedCategory(null)} className="h-7 px-2.5 text-[10px] font-medium rounded-md shrink-0">{t('all')}</Button>
           {CATEGORIES.map(cat => (
             <Button key={cat} variant={selectedCategory === cat ? "secondary" : "ghost"} size="sm" onClick={() => setSelectedCategory(cat === selectedCategory ? null : cat)} className="h-7 px-2.5 text-[10px] font-medium rounded-md shrink-0">{cat}</Button>
