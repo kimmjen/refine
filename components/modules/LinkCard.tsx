@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { CheckCircle2, Circle } from 'lucide-react';
+import { CheckCircle2, Circle, Check } from 'lucide-react';
 import PlatformIcon from '../common/PlatformIcon';
 import { formatDate, cn } from '@/lib/utils';
 import { SharedLink } from '@/types/db';
@@ -18,9 +18,12 @@ interface LinkCardProps {
   delay?: number;
   onToggleRead?: (id: number, currentStatus: boolean) => void;
   viewMode?: 'grid' | 'list';
+  selectionMode?: boolean;
+  isSelected?: boolean;
+  onSelectToggle?: (id: number) => void;
 }
 
-const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid' }: LinkCardProps) => {
+const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid', selectionMode = false, isSelected = false, onSelectToggle }: LinkCardProps) => {
   const { t } = useTranslation('common');
   const { id, title, url, created_at, platform, category, is_read, image_url } = link;
   const displayPlatform = platform || 'Website';
@@ -39,7 +42,18 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid' }: Lin
   const handleToggle = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (selectionMode) {
+      onSelectToggle?.(id);
+      return;
+    }
     if (onToggleRead) onToggleRead(id, is_read);
+  };
+
+  const handleCardClick = (e: MouseEvent) => {
+    if (selectionMode) {
+      e.preventDefault();
+      onSelectToggle?.(id);
+    }
   };
 
   const cardVariants: Variants = {
@@ -51,10 +65,11 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid' }: Lin
   if (viewMode === 'list') {
     return (
       <motion.div variants={cardVariants} initial="hidden" animate="visible">
-        <Link href={`/link/${id}`} className="block group active:scale-[0.98] transition-transform duration-100">
+        <Link href={`/link/${id}`} onClick={handleCardClick} className="block group active:scale-[0.98] transition-transform duration-100">
           <div className={cn(
             "flex items-center gap-3 p-2.5 rounded-xl border border-border bg-card hover:border-primary/40 hover:bg-muted/40 transition-all shadow-xs",
-            is_read && "opacity-50"
+            is_read && !selectionMode && "opacity-50",
+            selectionMode && isSelected && "border-primary ring-2 ring-primary/30 bg-primary/5"
           )}>
             {/* Read Toggle Button */}
             <Tooltip>
@@ -109,12 +124,21 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid' }: Lin
   // GRID VIEW
   return (
     <motion.div variants={cardVariants} initial="hidden" animate="visible" className="h-full">
-      <Link href={`/link/${id}`} className="block h-full group active:scale-[0.98] transition-transform duration-100">
+      <Link href={`/link/${id}`} onClick={handleCardClick} className="block h-full group active:scale-[0.98] transition-transform duration-100">
         <Card className={cn(
           "h-full flex flex-col overflow-hidden border border-border hover:border-primary/40 transition-all rounded-xl shadow-xs hover:shadow-sm",
-          is_read && "opacity-50"
+          is_read && !selectionMode && "opacity-50",
+          selectionMode && isSelected && "border-primary ring-2 ring-primary/30"
         )}>
           <div className="relative aspect-[16/9] bg-muted border-b border-border/40">
+            {selectionMode && (
+              <div className={cn(
+                "absolute top-2 left-2 z-10 h-6 w-6 rounded-md border flex items-center justify-center transition-colors",
+                isSelected ? "bg-primary border-primary text-primary-foreground" : "bg-background/85 border-border text-transparent"
+              )}>
+                <Check size={14} />
+              </div>
+            )}
             {image_url ? (
               <Image src={image_url} alt="" fill unoptimized className="object-cover" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
             ) : (
@@ -155,7 +179,9 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid' }: Lin
     prev.link.is_read === next.link.is_read &&
     prev.link.title === next.link.title &&
     prev.link.image_url === next.link.image_url &&
-    prev.viewMode === next.viewMode
+    prev.viewMode === next.viewMode &&
+    prev.selectionMode === next.selectionMode &&
+    prev.isSelected === next.isSelected
   );
 });
 

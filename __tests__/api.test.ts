@@ -131,6 +131,42 @@ describe('API: delete-link', () => {
         expect(res._status).toBe(400);
         expect(res._json).toEqual({ error: 'ID is required' });
     });
+
+    it('supports batch delete with ids array', async () => {
+        const mockIn = vi.fn().mockResolvedValue({ error: null });
+        const mockEq = vi.fn().mockReturnValue({ in: mockIn });
+        const mockDelete = vi.fn().mockReturnValue({ eq: mockEq });
+        vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'u-batch' }) }));
+        vi.doMock('@/lib/supabase', () => ({
+            createSupabaseServerClient: vi.fn().mockReturnValue({ from: vi.fn().mockReturnValue({ delete: mockDelete }) }),
+        }));
+
+        const { default: handler } = await import('../pages/api/delete-link');
+        const req = createMockReq({ method: 'DELETE', query: {}, body: { ids: [1, 2, 3] } });
+        const res = createMockRes();
+
+        await handler(req, res);
+        expect(res._status).toBe(200);
+        expect(mockEq).toHaveBeenCalledWith('user_id', 'u-batch');
+        expect(mockIn).toHaveBeenCalledWith('id', [1, 2, 3]);
+    });
+
+    it('supports delete all with all: true', async () => {
+        const mockEq = vi.fn().mockResolvedValue({ error: null });
+        const mockDelete = vi.fn().mockReturnValue({ eq: mockEq });
+        vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'u-all' }) }));
+        vi.doMock('@/lib/supabase', () => ({
+            createSupabaseServerClient: vi.fn().mockReturnValue({ from: vi.fn().mockReturnValue({ delete: mockDelete }) }),
+        }));
+
+        const { default: handler } = await import('../pages/api/delete-link');
+        const req = createMockReq({ method: 'DELETE', query: {}, body: { all: true } });
+        const res = createMockRes();
+
+        await handler(req, res);
+        expect(res._status).toBe(200);
+        expect(mockEq).toHaveBeenCalledWith('user_id', 'u-all');
+    });
 });
 
 // ─── Test: check-duplicate API ──────────────────────────────
@@ -334,5 +370,41 @@ describe('API: update-link', () => {
         await handler(req, res);
         expect(res._status).toBe(400);
         expect(res._json).toEqual({ error: 'ID is required' });
+    });
+
+    it('supports batch delete with ids array', async () => {
+        const mockIn = vi.fn().mockResolvedValue({ error: null });
+        const mockEq = vi.fn().mockReturnValue({ in: mockIn });
+        const mockDelete = vi.fn().mockReturnValue({ eq: mockEq });
+        vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'u-batch' }) }));
+        vi.doMock('@/lib/supabase', () => ({
+            createSupabaseServerClient: vi.fn().mockReturnValue({ from: vi.fn().mockReturnValue({ delete: mockDelete }) }),
+        }));
+
+        const { default: handler } = await import('../pages/api/delete-link');
+        const req = createMockReq({ method: 'DELETE', query: {}, body: { ids: [1, 2, 3] } });
+        const res = createMockRes();
+
+        await handler(req, res);
+        expect(res._status).toBe(200);
+        expect(mockEq).toHaveBeenCalledWith('user_id', 'u-batch');
+        expect(mockIn).toHaveBeenCalledWith('id', [1, 2, 3]);
+    });
+
+    it('supports delete all with all: true', async () => {
+        const mockEq = vi.fn().mockResolvedValue({ error: null });
+        const mockDelete = vi.fn().mockReturnValue({ eq: mockEq });
+        vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'u-all' }) }));
+        vi.doMock('@/lib/supabase', () => ({
+            createSupabaseServerClient: vi.fn().mockReturnValue({ from: vi.fn().mockReturnValue({ delete: mockDelete }) }),
+        }));
+
+        const { default: handler } = await import('../pages/api/delete-link');
+        const req = createMockReq({ method: 'DELETE', query: {}, body: { all: true } });
+        const res = createMockRes();
+
+        await handler(req, res);
+        expect(res._status).toBe(200);
+        expect(mockEq).toHaveBeenCalledWith('user_id', 'u-all');
     });
 });

@@ -260,5 +260,16 @@
     "offline_retry": "Retry",
     "auth_continue_with_toss": "Continue with Toss",
     "guest_preview_banner": "Preview mode — Sign in to save and organize your own links.",
-    "link_limit_reached": "You've reached the limit of {{limit}} links. Delete unused links to save more."
+    "link_limit_reached": "You've reached the limit of {{limit}} links. Delete unused links to save more.",
+    "select_mode": "Select",
+    "selected_count": "{{count}} selected",
+    "select_all": "Select All",
+    "delete_selected": "Delete Selected",
+    "delete_all": "Delete All",
+    "confirm_delete_selected": "Delete {{count}} selected link(s)?",
+    "confirm_delete_all": "Delete ALL saved links? This cannot be undone.",
+    "deleted_success": "Deleted successfully.",
+    "export_links": "Export",
+    "export_json": "Export as JSON",
+    "export_csv": "Export as CSV"
 }

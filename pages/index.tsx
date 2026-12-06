@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
-import { Plus, LayoutGrid, List as ListIcon, Search, X, Loader2, Eye, EyeOff, RefreshCcw, TrendingUp, Clock, CheckCircle2, ArrowUpDown, AlertCircle, ClipboardPaste, HelpCircle } from 'lucide-react';
+import { Plus, LayoutGrid, List as ListIcon, Search, X, Loader2, Eye, EyeOff, RefreshCcw, ArrowUpDown, AlertCircle, CheckSquare, Trash2, Download } from 'lucide-react';
 import LayoutShell from '@/components/layout/LayoutShell';
 import LinkCard from '@/components/modules/LinkCard';
 import { cn } from '@/lib/utils';
 import { CATEGORIES, MAX_LINKS_PER_USER } from '@/lib/constants';
 import { DEMO_LINKS } from '@/lib/dummy-data';
 import { useAuth } from '@/contexts/AuthContext';
+import { createSupabaseBrowserClient } from '@/lib/supabase';
+import { apiUrl } from '@/lib/api-url';
 import { useLinks } from '@/hooks/useLinks';
 import { useToast } from '@/components/common/Toast';
 import { Button } from "@/components/ui/button";
@@ -42,7 +44,7 @@ const IOSGuideModal = dynamic(() => import('@/components/modules/iOSGuideModal')
 
 export default function Home() {
   const router = useRouter();
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, session, isLoading: authLoading } = useAuth();
   const { t } = useTranslation('common');
 
   const { toast } = useToast();
@@ -58,6 +60,9 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<'created_at' | 'title' | 'platform' | 'category'>('created_at');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [isDeletingBulk, setIsDeletingBulk] = useState(false);
 
   // Data logic — delegated to custom hook
   const {
@@ -138,6 +143,118 @@ export default function Home() {
     toggleRead(linkId, currentIsRead);
   };
 
+  const toggleSelect = (id: number) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedIds([]);
+  };
+
+  const handleSelectAll = () => {
+    const allVisibleIds = displayLinks.map((l) => l.id);
+    if (selectedIds.length === allVisibleIds.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(allVisibleIds);
+    }
+  };
+
+  const handleDeleteSelected = async () => {
+    if (!session || selectedIds.length === 0) return;
+    if (!confirm(t('confirm_delete_selected', { count: selectedIds.length }))) return;
+    setIsDeletingBulk(true);
+    try {
+      const res = await fetch(apiUrl('/api/delete-link'), {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ ids: selectedIds }),
+      });
+      if (!res.ok) throw new Error('Delete failed');
+      toast(t('deleted_success'), 'success');
+      exitSelectionMode();
+      refresh();
+    } catch {
+      toast('Failed to delete', 'error');
+    } finally {
+      setIsDeletingBulk(false);
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    if (!session) return;
+    if (!confirm(t('confirm_delete_all'))) return;
+    setIsDeletingBulk(true);
+    try {
+      const res = await fetch(apiUrl('/api/delete-link'), {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ all: true }),
+      });
+      if (!res.ok) throw new Error('Delete all failed');
+      toast(t('deleted_success'), 'success');
+      exitSelectionMode();
+      refresh();
+    } catch {
+      toast('Failed to delete all', 'error');
+    } finally {
+      setIsDeletingBulk(false);
+    }
+  };
+
+  const handleExport = async (format: 'json' | 'csv') => {
+    try {
+      let rows = DEMO_LINKS;
+      if (!isGuest && user) {
+        const supabase = createSupabaseBrowserClient();
+        const { data, error } = await supabase
+          .from('shared_links')
+          .select('id,url,title,description,platform,category,is_read,created_at')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        rows = (data || []) as typeof DEMO_LINKS;
+      }
+
+      const dateTag = new Date().toISOString().slice(0, 10);
+      let content = '';
+      let mime = 'application/json;charset=utf-8';
+      let filename = `refine-links-${dateTag}.json`;
+
+      if (format === 'json') {
+        content = JSON.stringify(rows, null, 2);
+      } else {
+        const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+        const header = ['id', 'title', 'url', 'platform', 'category', 'is_read', 'created_at', 'description'].join(',');
+        const lines = rows.map((r) =>
+          [r.id, r.title, r.url, r.platform, r.category, r.is_read, r.created_at, r.description].map(escapeCsv).join(',')
+        );
+        content = `\uFEFF${[header, ...lines].join('\n')}`;
+        mime = 'text/csv;charset=utf-8';
+        filename = `refine-links-${dateTag}.csv`;
+      }
+
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      toast('Export failed', 'error');
+    }
+  };
+
   return (
     <LayoutShell title="Library | Refine">
       <AddLinkModal isOpen={isModalOpen} onClose={handleModalClose} onSuccess={refresh} initialUrl={prefilledUrl} />
@@ -163,6 +280,34 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-1.5">
+            {!isGuest && displayLinks.length > 0 && (
+              <Button
+                variant={selectionMode ? "secondary" : "outline"}
+                size="sm"
+                onClick={() => (selectionMode ? exitSelectionMode() : setSelectionMode(true))}
+                className="h-8 px-2.5 text-xs gap-1 rounded-lg"
+              >
+                <CheckSquare size={13} />
+                <span className="hidden sm:inline">{selectionMode ? t('cancel') : t('select_mode')}</span>
+              </Button>
+            )}
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs gap-1" aria-label={t('export_links')}>
+                  <Download size={13} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40 rounded-xl p-1">
+                <DropdownMenuItem onClick={() => handleExport('json')} className="rounded-lg text-xs">
+                  {t('export_json')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport('csv')} className="rounded-lg text-xs">
+                  {t('export_csv')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <Button 
               onClick={handleOpenAddModal} 
               size="sm" 
@@ -201,6 +346,38 @@ export default function Home() {
             </Tabs>
           </div>
         </div>
+
+        {/* Selection Action Bar */}
+        {selectionMode && !isGuest && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs">
+            <span className="font-medium text-foreground">
+              {t('selected_count', { count: selectedIds.length })}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <Button size="sm" variant="outline" onClick={handleSelectAll} className="h-7 px-2.5 text-xs">
+                {t('select_all')}
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={selectedIds.length === 0 || isDeletingBulk}
+                onClick={handleDeleteSelected}
+                className="h-7 px-2.5 text-xs gap-1"
+              >
+                <Trash2 size={12} /> {t('delete_selected')}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={isDeletingBulk}
+                onClick={handleDeleteAll}
+                className="h-7 px-2.5 text-xs text-destructive hover:text-destructive"
+              >
+                {t('delete_all')}
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Search & Filters */}
         <div className="flex flex-col sm:flex-row gap-2">
@@ -277,7 +454,18 @@ export default function Home() {
         ) : (
           <>
             <div className={cn("grid gap-3", viewMode === 'grid' ? "grid-cols-2 md:grid-cols-3 lg:grid-cols-4" : "grid-cols-1")}>
-              {displayLinks.map((link, i) => <LinkCard key={link.id} link={link} delay={i} onToggleRead={handleToggleRead} viewMode={viewMode} />)}
+              {displayLinks.map((link, i) => (
+                <LinkCard
+                  key={link.id}
+                  link={link}
+                  delay={i}
+                  onToggleRead={handleToggleRead}
+                  viewMode={viewMode}
+                  selectionMode={selectionMode}
+                  isSelected={selectedIds.includes(link.id)}
+                  onSelectToggle={toggleSelect}
+                />
+              ))}
             </div>
 
             {/* Infinite Scroll Trigger */}
