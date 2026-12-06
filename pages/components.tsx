@@ -27,7 +27,9 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import { Plus, ChevronDown, AlertTriangle, Info, Check, X, Loader2, CheckCircle2, Sparkles, Share2, Sidebar } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
+import { useAuth } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
 
 import LinkDetailCard from '@/components/modules/link/LinkDetailCard';
@@ -35,7 +37,43 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DUMMY_LINK, DUMMY_METADATA } from '@/lib/dummy-data';
 
 export default function ComponentsPage() {
+    const router = useRouter();
+    const { user, session, isLoading: authLoading } = useAuth();
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [authorized, setAuthorized] = useState(process.env.NODE_ENV === 'development');
+
+    useEffect(() => {
+        if (process.env.NODE_ENV === 'development') return;
+        if (authLoading) return;
+        if (!user || !session?.access_token) {
+            router.replace('/');
+            return;
+        }
+        let cancelled = false;
+        fetch('/api/admin/check', {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+        })
+            .then((res) => (res.ok ? res.json() : { isAdmin: false }))
+            .then((data) => {
+                if (cancelled) return;
+                if (data.isAdmin) setAuthorized(true);
+                else router.replace('/');
+            })
+            .catch(() => {
+                if (!cancelled) router.replace('/');
+            });
+        return () => { cancelled = true; };
+    }, [user, session?.access_token, authLoading, router]);
+
+    if (!authorized) {
+        return (
+            <LayoutShell>
+                <div className="min-h-[60vh] flex items-center justify-center">
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                </div>
+            </LayoutShell>
+        );
+    }
 
     return (
         <>

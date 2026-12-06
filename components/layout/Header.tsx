@@ -19,12 +19,32 @@ import { Card } from "@/components/ui/card";
 
 export default function Header() {
   const router = useRouter();
-  const { user, isLoading, signOut } = useAuth();
+  const { user, session, isLoading, signOut } = useAuth();
   const { t } = useTranslation('common');
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'development' || !session?.access_token) {
+      setIsAdmin(false);
+      return;
+    }
+    let cancelled = false;
+    fetch('/api/admin/check', {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    })
+      .then((res) => (res.ok ? res.json() : { isAdmin: false }))
+      .then((data) => {
+        if (!cancelled) setIsAdmin(Boolean(data.isAdmin));
+      })
+      .catch(() => {
+        if (!cancelled) setIsAdmin(false);
+      });
+    return () => { cancelled = true; };
+  }, [session?.access_token]);
 
   const handleLogout = async () => { await signOut(); };
 
@@ -36,9 +56,11 @@ export default function Header() {
   const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'U';
   const avatarUrl = user?.user_metadata?.avatar_url;
 
+  const canViewUiKit = process.env.NODE_ENV === 'development' || isAdmin;
+
   const navItems = [
     { href: '/', label: t('library'), icon: Library },
-    { href: '/components', label: t('ui_kit'), icon: LayoutGrid },
+    ...(canViewUiKit ? [{ href: '/components', label: t('ui_kit'), icon: LayoutGrid }] : []),
   ];
 
   return (
