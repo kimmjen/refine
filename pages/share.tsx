@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Loader2, AlertTriangle, ExternalLink, Sparkles } from 'lucide-react';
@@ -33,6 +33,15 @@ export const getStaticProps: GetStaticProps = async ({ locale }) => ({
   },
 });
 
+async function getAuthHeaders(): Promise<HeadersInit> {
+  const supabase = createSupabaseBrowserClient();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.access_token) {
+    return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` };
+  }
+  return { 'Content-Type': 'application/json' };
+}
+
 export default function SharePage() {
   const router = useRouter();
   const { t } = useTranslation('common');
@@ -41,6 +50,21 @@ export default function SharePage() {
   const [selectedCategory, setSelectedCategory] = useState('Etc');
   const [duplicateInfo, setDuplicateInfo] = useState<DuplicateInfo | null>(null);
   const [checkingDuplicate, setCheckingDuplicate] = useState(true);
+
+  const checkDuplicate = useCallback(async (url: string) => {
+    setCheckingDuplicate(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`/api/check-duplicate?url=${encodeURIComponent(url)}`, { headers });
+      const data = await res.json();
+      setDuplicateInfo(data);
+    } catch (err) {
+      setDuplicateInfo({ isDuplicate: false });
+    } finally {
+      setCheckingDuplicate(false);
+      setTimeout(() => setStatus('ready'), 500);
+    }
+  }, []);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -69,31 +93,7 @@ export default function SharePage() {
     });
 
     checkDuplicate(targetUrl);
-  }, [router.isReady, router.query]);
-
-  const getAuthHeaders = async (): Promise<HeadersInit> => {
-    const supabase = createSupabaseBrowserClient();
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.access_token) {
-      return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` };
-    }
-    return { 'Content-Type': 'application/json' };
-  };
-
-  const checkDuplicate = async (url: string) => {
-    setCheckingDuplicate(true);
-    try {
-      const headers = await getAuthHeaders();
-      const res = await fetch(`/api/check-duplicate?url=${encodeURIComponent(url)}`, { headers });
-      const data = await res.json();
-      setDuplicateInfo(data);
-    } catch (err) {
-      setDuplicateInfo({ isDuplicate: false });
-    } finally {
-      setCheckingDuplicate(false);
-      setTimeout(() => setStatus('ready'), 500);
-    }
-  };
+  }, [router, t, checkDuplicate]);
 
   const handleSave = async () => {
     setStatus('saving');
@@ -111,7 +111,7 @@ export default function SharePage() {
         fetch('/api/enrich-link', {
           method: 'POST',
           headers,
-          body: JSON.stringify({ linkId, url: linkData.url }),
+          body: JSON.stringify({ linkId }),
         }).catch(() => { /* fire-and-forget */ });
       }
 
@@ -201,7 +201,7 @@ export default function SharePage() {
                   <AlertTriangle size={14} className="text-amber-500" />
                   <AlertTitle className="text-amber-800 dark:text-amber-200 text-xs font-semibold">{t('share_duplicate_title')}</AlertTitle>
                   <AlertDescription className="text-amber-700 dark:text-amber-300 text-[10px] space-y-2">
-                    <p className="truncate font-medium">"{duplicateInfo.existingLink.title}"</p>
+                    <p className="truncate font-medium">&ldquo;{duplicateInfo.existingLink.title}&rdquo;</p>
                     <div className="flex items-center justify-between">
                       <span>{formatDate(duplicateInfo.existingLink.created_at)}</span>
                       <Button variant="ghost" size="sm" onClick={handleGoToExisting} className="h-6 text-[10px] text-amber-700">

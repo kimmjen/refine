@@ -117,92 +117,30 @@ export default function Home() {
       <AddLinkModal isOpen={isModalOpen} onClose={handleModalClose} onSuccess={refresh} initialUrl={prefilledUrl} />
       <IOSGuideModal isOpen={isiOSGuideOpen} onClose={() => setIsiOSGuideOpen(false)} />
 
-      <div className="max-w-6xl mx-auto pt-6 px-4 pb-20 space-y-6">
-        {/* Bento Grid Stats Section */}
-        <div className="grid grid-cols-4 md:grid-cols-6 gap-3">
-          <Card className="col-span-2 row-span-2 flex flex-col items-center justify-center cursor-pointer hover:border-primary/50 transition-colors" onClick={() => setIsModalOpen(true)}>
-            <CardContent className="flex flex-col items-center justify-center h-full py-8">
-              <div className="h-12 w-12 rounded-full bg-primary flex items-center justify-center mb-3">
-                <Plus className="h-6 w-6 text-primary-foreground" />
-              </div>
-              <p className="text-sm font-medium">{t('add_link')}</p>
-            </CardContent>
-          </Card>
-
-          <Card className="col-span-2">
-            <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium flex items-center gap-1"><TrendingUp size={12} />{t('total')}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 pt-0">
-              <p className="text-3xl font-bold">{totalCount}</p>
-            </CardContent>
-          </Card>
-
-          {isiOS && (
-            <Card className="col-span-4 md:col-span-2 bg-primary/5 border-primary/20 flex flex-col justify-between cursor-pointer hover:bg-primary/10 transition-colors" onClick={handleQuickSave}>
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-[10px] uppercase tracking-wider text-primary font-bold flex items-center justify-between gap-1">
-                  <span className="flex items-center gap-1"><ClipboardPaste size={12} /> {t('quick_save')}</span>
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); setIsiOSGuideOpen(true); }}
-                    className="text-muted-foreground hover:text-primary"
-                    aria-label={t('ios_help')}
-                  >
-                    <HelpCircle size={12} />
-                  </button>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 pt-0">
-                <p className="text-[11px] font-medium leading-tight">{t('quick_save_desc')}</p>
-              </CardContent>
-            </Card>
-          )}
-
-          <Card className="col-span-2 md:col-span-1">
-            <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium flex items-center gap-1"><Clock size={12} />{t('unread')}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 pt-0">
-              <p className="text-3xl font-bold text-amber-500">{unreadCount}</p>
-            </CardContent>
-          </Card>
-
-          <Card className="col-span-2 md:col-span-1">
-            <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium flex items-center gap-1"><CheckCircle2 size={12} />{t('read')}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 pt-0">
-              <p className="text-3xl font-bold text-green-500">{readCount}</p>
-            </CardContent>
-          </Card>
-
-          <Card className="col-span-4 md:col-span-2 row-span-1">
-            <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-xs font-medium">{t('recently_added')}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 pt-0 space-y-2">
-              {recentLinks.length > 0 ? recentLinks.map(link => (
-                <div key={link.id} className="text-xs truncate text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => router.push(`/link/${link.id}`)}>
-                  {link.title || new URL(link.url).hostname}
-                </div>
-              )) : <p className="text-xs text-muted-foreground">{t('no_links_yet')}</p>}
-            </CardContent>
-          </Card>
-        </div>
+      <div className="max-w-6xl mx-auto pt-2 px-4 pb-20 space-y-4">
 
         {/* Controls Row */}
-        <div className="flex items-center justify-between gap-4 pt-4 border-t border-border/50">
-          <h2 className="text-sm font-medium">{t('all_links')} <span className="text-muted-foreground">({totalCount})</span></h2>
+        <div className="flex items-center justify-between gap-3 pt-2">
           <div className="flex items-center gap-2">
+            <h2 className="text-base font-bold text-foreground">{t('all_links')}</h2>
+            <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-xs font-semibold">
+              {totalCount}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <Button 
+              onClick={() => setIsModalOpen(true)} 
+              size="sm" 
+              className="h-8 px-3 text-xs font-semibold gap-1 rounded-lg"
+            >
+              <Plus size={14} /> {t('add_link')}
+            </Button>
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 px-3 text-xs gap-1.5">
+                <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs gap-1">
                   <ArrowUpDown size={12} />
-                  {sortBy === 'created_at' && (sortOrder === 'desc' ? t('sort_newest') : t('sort_oldest'))}
-                  {sortBy === 'title' && (sortOrder === 'asc' ? 'A-Z' : 'Z-A')}
-                  {sortBy === 'platform' && t('sort_platform')}
-                  {sortBy === 'category' && t('sort_category')}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-40 rounded-xl p-1">
@@ -218,18 +156,13 @@ export default function Home() {
                 <DropdownMenuItem onClick={() => { setSortBy('title'); setSortOrder('desc'); }} className="rounded-lg text-xs">
                   {t('sort_title_za')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => { setSortBy('platform'); setSortOrder('asc'); }} className="rounded-lg text-xs">
-                  {t('sort_platform')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => { setSortBy('category'); setSortOrder('asc'); }} className="rounded-lg text-xs">
-                  {t('sort_category')}
-                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
             <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as 'grid' | 'list')} className="h-8 bg-muted rounded-md p-0.5">
               <TabsList className="bg-transparent h-full">
-                <TabsTrigger value="grid" className="h-full px-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-sm"><LayoutGrid size={14} /></TabsTrigger>
-                <TabsTrigger value="list" className="h-full px-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-sm"><ListIcon size={14} /></TabsTrigger>
+                <TabsTrigger value="grid" className="h-full px-2 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-sm"><LayoutGrid size={13} /></TabsTrigger>
+                <TabsTrigger value="list" className="h-full px-2 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-sm"><ListIcon size={13} /></TabsTrigger>
               </TabsList>
             </Tabs>
           </div>

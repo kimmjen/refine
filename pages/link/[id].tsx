@@ -16,11 +16,60 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import nextI18NextConfig from '@/next-i18next.config.js';
 import type { GetServerSideProps } from 'next';
 
-export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: {
-    ...(await serverSideTranslations(locale ?? 'en', ['common'], nextI18NextConfig)),
-  },
-});
+import { createSupabaseServerClient } from '@/lib/supabase';
+
+export const getServerSideProps: GetServerSideProps = async ({ locale, params }) => {
+  const translations = await serverSideTranslations(locale ?? 'en', ['common'], nextI18NextConfig);
+  const id = params?.id;
+  
+  if (!id || Array.isArray(id)) {
+    return { props: { ...translations, initialDetail: null } };
+  }
+
+  try {
+    const supabase = createSupabaseServerClient();
+    const [linkResult, imagesResult] = await Promise.all([
+      supabase
+        .from('shared_links')
+        .select('*, link_metadata(*)')
+        .eq('id', id)
+        .single(),
+      supabase
+        .from('link_images')
+        .select('*')
+        .eq('link_id', id)
+        .order('id', { ascending: true })
+    ]);
+
+    if (!linkResult.data) {
+      return { props: { ...translations, initialDetail: null } };
+    }
+
+    const { link_metadata, ...linkData } = linkResult.data;
+    const images = (imagesResult.data || []).map(img => {
+      if (img.storage_path) {
+        const { data: { publicUrl } } = supabase.storage
+          .from('shared_links')
+          .getPublicUrl(img.storage_path);
+        return publicUrl;
+      }
+      return img.original_url;
+    }).filter(Boolean);
+
+    return {
+      props: {
+        ...translations,
+        initialDetail: {
+          link: linkData,
+          metadata: link_metadata || null,
+          images
+        }
+      }
+    };
+  } catch {
+    return { props: { ...translations, initialDetail: null } };
+  }
+};
 
 const createFetcher = (token?: string) => (url: string) =>
   fetch(url, {
@@ -36,55 +85,33 @@ interface LinkDetailData {
   images: string[];
 }
 
-export default function LinkDetail() {
+export default function LinkDetail({ initialDetail }: { initialDetail?: LinkDetailData | null }) {
   const router = useRouter();
   const { t } = useTranslation('common');
   const { session } = useAuth();
   const { id } = router.query;
-  const [isEnriching, setIsEnriching] = React.useState(false);
 
   const fetcher = React.useMemo(() => createFetcher(session?.access_token), [session?.access_token]);
 
-  const { data, error, isLoading, mutate } = useSWR<LinkDetailData>(
+  const { data, error, isLoading } = useSWR<LinkDetailData>(
     id && session ? `/api/link/${id}` : null,
     fetcher,
     {
-      revalidateOnFocus: false, // 탭 전환 시 불필요한 재요청 방지
-      dedupingInterval: 10000,  // 10초 내 동일 요청 중복 방지
+      fallbackData: initialDetail || undefined,
+      revalidateOnFocus: false,
+      dedupingInterval: 10000,
     }
   );
 
-  const initialLink = data?.link;
-  const metadata = data?.metadata || null;
-  const images = data?.images || [];
+  const initialLink = data?.link || initialDetail?.link;
+  const metadata = data?.metadata || initialDetail?.metadata || null;
+  const images = data?.images || initialDetail?.images || [];
 
   const safeInitialLink = React.useMemo(() => initialLink || {} as SharedLink, [initialLink]);
 
   const { link, isDeleting, isEditingCategory, setIsEditingCategory, handleDelete, handleCategoryUpdate } = useLinkActions({
     initialLink: safeInitialLink
   });
-
-  const handleEnrich = async () => {
-    if (!data?.link?.id) return;
-    setIsEnriching(true);
-    try {
-      const res = await fetch(`/api/enrich-link`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': session?.access_token ? `Bearer ${session.access_token}` : '',
-        },
-        body: JSON.stringify({ linkId: data.link.id, url: data.link.url }),
-      });
-      if (res.ok) {
-        await mutate();
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsEnriching(false);
-    }
-  };
 
   if (error) {
     return (
@@ -118,24 +145,16 @@ export default function LinkDetail() {
 
   return (
     <LayoutShell title={link.title || t('link_default_title')}>
-      <div className="max-w-3xl mx-auto pt-2 px-4 md:px-0 relative">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => router.back()}
-          className="absolute left-0 top-2 md:-left-12 text-muted-foreground hover:text-foreground hidden md:flex"
-        >
-          <ArrowLeft size={22} />
-        </Button>
-
-        <div className="md:hidden mb-2">
+      <div className="max-w-2xl mx-auto px-4 pt-1 pb-24 relative">
+        <div className="flex items-center justify-between mb-4">
           <Button
             variant="ghost"
-            size="icon"
+            size="sm"
             onClick={() => router.back()}
-            className="-ml-2 text-muted-foreground hover:text-foreground"
+            className="h-9 px-3 -ml-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 flex items-center gap-1.5 transition-colors"
           >
-            <ArrowLeft size={22} />
+            <ArrowLeft size={18} />
+            <span className="text-xs font-medium">{t('go_back')}</span>
           </Button>
         </div>
 
@@ -144,10 +163,8 @@ export default function LinkDetail() {
           metadata={metadata}
           images={images}
           onDelete={handleDelete}
-          onEnrich={handleEnrich}
           onEditCategory={() => setIsEditingCategory(true)}
           isDeleting={isDeleting}
-          isEnriching={isEnriching}
         />
       </div>
 

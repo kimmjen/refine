@@ -44,28 +44,12 @@ const nextConfig = {
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     imageSizes: [16, 32, 48, 64, 96, 128, 256],
 
-    // 외부 이미지 도메인 허용
+    // 최적화 프록시(/_next/image)는 아래 도메인만 허용. 임의 외부 썸네일은 <Image unoptimized>로 브라우저가 직접 로드
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'img.youtube.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'i.ytimg.com',
-      },
-      {
-        protocol: 'https',
-        hostname: '**.supabase.co',
-      },
-      {
-        protocol: 'https',
-        hostname: 'lh3.googleusercontent.com', // Google 프로필 이미지
-      },
-      {
-        protocol: 'https',
-        hostname: '**.googleusercontent.com',
-      },
+      { protocol: 'https', hostname: 'img.youtube.com' },
+      { protocol: 'https', hostname: 'i.ytimg.com' },
+      { protocol: 'https', hostname: '**.supabase.co' },
+      { protocol: 'https', hostname: '**.googleusercontent.com' }, // Google 프로필 이미지
     ],
 
     // 이미지 캐시 TTL (30일)

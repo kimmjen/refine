@@ -3,26 +3,24 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { fetchOgMetadata } from '@/lib/server/scraper';
 import { uploadImageToStorage } from '@/lib/server/storage';
 import { collectPlatformMetadata } from '@/lib/server/platform-metadata';
-import { classifyCategory, summarizeContent, extractTags } from '@/lib/gemini';
 import { detectPlatform, instagramFallbackTitle } from '@/lib/platforms';
 import { getAuthUser } from '@/lib/auth';
-import { DEFAULT_AI_SETTINGS } from '@/types/db';
 import { applyRateLimit } from '@/lib/server/rate-limit';
 
 /**
  * 링크 보강 (Stage 2)
- * 스크래핑, 이미지 업로드, AI 분류/요약/태그, 플랫폼 메타데이터, link_images 처리.
+ * 스크래핑, 이미지 업로드, 플랫폼 메타데이터, link_images 처리.
  * 저장 직후 클라이언트가 비동기 호출하거나, 상세 페이지에서 수동 재호출 가능.
- * POST /api/enrich-link { linkId, url }
+ * POST /api/enrich-link { linkId } — URL은 DB에 저장된 값만 사용 (body의 url은 무시)
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Method not allowed' });
     }
 
-    const { linkId, url } = req.body;
-    if (!linkId || !url) {
-        return res.status(400).json({ error: 'linkId and url are required' });
+    const { linkId } = req.body;
+    if (!linkId) {
+        return res.status(400).json({ error: 'linkId is required' });
     }
 
     const user = await getAuthUser(req);
@@ -34,18 +32,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const supabase = createSupabaseServerClient();
 
-    let settings = DEFAULT_AI_SETTINGS;
-    const { data: userSettings } = await supabase
-        .from('ai_settings')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-    if (userSettings) settings = userSettings;
-
     try {
-        const ogMeta = await fetchOgMetadata(url);
-        const platform = detectPlatform(url);
-
         const { data: existing } = await supabase
             .from('shared_links')
             .select('*')
@@ -56,6 +43,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (!existing) {
             return res.status(404).json({ error: 'Link not found' });
         }
+
+        // 소유권 확인 후, 저장된 URL로만 외부 요청
+        const url: string = existing.url;
+        const ogMeta = await fetchOgMetadata(url);
+        const platform = detectPlatform(url);
 
         const updateData: Record<string, unknown> = {};
 
@@ -90,36 +82,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             }
         }
 
-        // AI 분류 + 요약 + 태그
-        const title = (updateData.title as string) || existing.title || '';
-        const desc = (updateData.description as string) || existing.description || '';
-        const lang = settings.preferred_language || 'en';
-
-        let category = existing.category;
-        let aiSummary: string | null = null;
-        let aiTags: string[] = [];
-
-        if (settings.ai_provider !== 'none') {
-            const results = await Promise.all([
-                (settings.ai_auto_classify && (!existing.category || existing.category === 'Uncategorized'))
-                    ? classifyCategory(url, title, desc)
-                    : Promise.resolve(existing.category),
-                settings.ai_auto_summary
-                    ? summarizeContent(title, desc, lang)
-                    : Promise.resolve(null),
-                settings.ai_auto_tags
-                    ? extractTags(title, desc, lang)
-                    : Promise.resolve([]),
-            ]);
-            category = results[0];
-            aiSummary = results[1];
-            aiTags = results[2];
-        }
-
-        if (settings.ai_auto_classify && (!existing.category || existing.category === 'Uncategorized')) {
-            updateData.category = category;
-        }
-
         if (Object.keys(updateData).length > 0) {
             await supabase.from('shared_links').update(updateData).eq('id', linkId);
         }
@@ -131,8 +93,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             if (platformMeta && Object.keys(platformMeta).length > 0) {
                 Object.assign(metadataPayload, platformMeta);
             }
-            if (aiSummary) metadataPayload.ai_summary = aiSummary;
-            if (aiTags.length > 0) metadataPayload.ai_tags = aiTags;
 
             if (Object.keys(metadataPayload).length > 1) {
                 await supabase
@@ -176,7 +136,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             }
         }
 
-        return res.status(200).json({ success: true, category, aiSummary, aiTags, imageUrl: finalImageUrl });
+        return res.status(200).json({ success: true, category: existing.category, imageUrl: finalImageUrl });
     } catch (error: unknown) {
         console.error('Enrich error:', error);
         return res.status(500).json({ error: error instanceof Error ? error.message : 'Internal server error' });

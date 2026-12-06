@@ -152,6 +152,8 @@ pnpm dev
 
 ### Supabase 설정
 
+> 📖 상세 설정 및 에러 해결법은 [**세팅 및 트러블슈팅 가이드 (SETUP_GUIDE.md)**](./docs/SETUP_GUIDE.md)를 참고하세요.
+
 1. [supabase.com](https://supabase.com/) 에서 프로젝트 생성 후 URL / 키를 `.env.local` 에 입력
 2. **Google OAuth** -- [Google Cloud Console](https://console.cloud.google.com/apis/credentials) 에서 OAuth 2.0 클라이언트 ID (웹 애플리케이션) 를 만들고, 승인된 리디렉션 URI 에 다음을 추가:
 

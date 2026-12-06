@@ -6,6 +6,7 @@
 
 import * as cheerio from 'cheerio';
 import { isLoginWall } from '@/lib/platforms';
+import { safeFetch } from '@/lib/server/safe-fetch';
 
 const DEFAULT_HEADERS: Record<string, string> = {
   'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
@@ -124,7 +125,7 @@ export async function fetchOgImage(url: string): Promise<string | null> {
 export async function fetchOgMetadata(url: string): Promise<ScrapedMetadata> {
   try {
     const headers = getHeadersForUrl(url);
-    const response = await fetch(url, { headers, signal: AbortSignal.timeout(5000) });
+    const response = await safeFetch(url, { headers, signal: AbortSignal.timeout(5000) });
     if (!response.ok) {
       return { 
         title: null, 

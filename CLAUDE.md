@@ -13,7 +13,7 @@ pnpm dev          # Start dev server (Next.js with webpack — Turbopack intenti
 pnpm build        # Production build (also uses --webpack flag)
 pnpm start        # Run production server
 pnpm lint         # ESLint
-pnpm test         # Run all tests (vitest, 72 tests)
+pnpm test         # Run all tests (vitest, 107 tests)
 pnpm test:watch   # Watch mode
 pnpm test __tests__/auth.test.ts  # Run a single test file
 ```
@@ -28,21 +28,21 @@ pnpm test __tests__/auth.test.ts  # Run a single test file
 
 **Auth flow:** Google OAuth via Supabase Auth -> `/auth/callback` handles redirect -> session stored in localStorage (`refine-auth`) -> `contexts/AuthContext.tsx` is the single source of client-side user state -> API routes validate Bearer token via `withAuth()` wrapper from `lib/auth.ts`.
 
-**Admin auth:** `withAdmin()` wrapper in `lib/auth.ts` checks the `admin_users` DB table first, falls back to `user_metadata.role === 'admin'`. Use `withAdmin()` (not `withAuth()`) for admin API routes.
+**Admin auth:** `withAdmin()` wrapper in `lib/auth.ts` checks only the `admin_users` DB table (`isAdminUser()`). Never trust `user_metadata` for roles — users can edit it themselves. Use `withAdmin()` (not `withAuth()`) for admin API routes. Admin DB functions (`admin_exec_sql`, `admin_get_*`, `is_admin`) are `SECURITY DEFINER` and executable only by `service_role` (migration 010) — any new definer function needs the same `REVOKE`.
 
 **Two Supabase clients:**
 - `createSupabaseBrowserClient()` -- singleton, client-side with anon key, respects RLS
 - `createSupabaseServerClient()` -- server-side with Service Role Key, bypasses RLS. Used in API routes; never expose to browser.
 
-**Data fetching:** SWR hooks in `/hooks` (useLinks, useLinkActions, useCategories, useYoutubePlaylist). API routes in `/pages/api` use `withAuth()` for auth and `createSupabaseServerClient()` for DB access. Pagination is cursor-based with PAGE_SIZE=20. Tests live as flat files in `__tests__/` (no co-location).
+**Data fetching:** Custom hooks in `/hooks` (useLinks, useLinkActions, useCategories, useYoutubePlaylist) manage state with useState/useEffect; `useLinks` queries Supabase directly from the browser (RLS applies). SWR is only used in `pages/link/[id].tsx`. API routes in `/pages/api` use `withAuth()`/`getAuthUser()` for auth and `createSupabaseServerClient()` for DB access. Pagination is offset-based (`.range()`) with PAGE_SIZE=20. Never use the server client in `getServerSideProps` for per-user data (it bypasses RLS). Tests live as flat files in `__tests__/` (no co-location).
 
-**AI pipeline (`lib/gemini.ts`):** When a link is saved via `/api/save-shared-content`, it runs classification (23 categories), summary generation, and tag extraction using Gemini 2.0 Flash (10s timeout). Manual enrichment via `/api/enrich-link`, bulk via `/api/backfill-categories` (category + summary + tags).
+**Save pipeline:** `/api/save-shared-content` only inserts the row (Stage 1). The client then calls `/api/enrich-link { linkId }` (Stage 2: OG scraping, image upload, platform metadata, `link_images`); it uses the URL stored in the DB, never one from the request body. **AI (`lib/gemini.ts`)** — classification (23 categories), summary, tags with Gemini 2.0 Flash (10s timeout) — currently runs only in bulk via `/api/backfill-categories`.
 
-**Platform detection (`lib/platforms/index.ts`):** Recognizes 100+ platforms from URLs. Falls back to domain name extraction. Platform-specific metadata fetching in `lib/server/platform-metadata.ts` with custom user-agents per platform. All external fetches have 5s timeout.
+**Platform detection (`lib/platforms/index.ts`):** Recognizes 100+ platforms from URLs. Falls back to domain name extraction. Platform-specific metadata fetching in `lib/server/platform-metadata.ts` with custom user-agents per platform. All external fetches have 5s timeout. Any fetch of a user-supplied URL must go through `safeFetch()` (`lib/server/safe-fetch.ts`), which blocks private/loopback/metadata IPs and re-checks every redirect.
 
 **Error logging:** Supabase-based error logging via `lib/error-logger.ts`. Client errors sent to `/api/error-log`. API errors logged via `apiError()` from `lib/api-response.ts`. Viewable in Admin > Error Logs tab.
 
-**Security:** All mutable API endpoints require authentication (`withAuth`) and rate limiting (`applyRateLimit`, 10 req/min). Security headers configured in `next.config.mjs`. Input validation with field whitelists on `update-link` and sortBy validation on `admin/db`.
+**Security:** All mutable/costly API endpoints require authentication and rate limiting (`applyRateLimit`, 10 req/min, in-memory per instance). `next.config.mjs` `images.remotePatterns` is an allowlist — render arbitrary external thumbnails with `<Image unoptimized>` instead of widening it. Security headers configured in `next.config.mjs`. Input validation with field whitelists on `update-link` and sortBy validation on `admin/db`.
 
 **Components structure:**
 - `components/ui/` -- shadcn/ui primitives (do not edit manually, use shadcn CLI)
@@ -50,7 +50,7 @@ pnpm test __tests__/auth.test.ts  # Run a single test file
 - `components/modules/` -- feature modules (`admin/`, `link/`) plus top-level modals (AddLinkModal, iOSGuideModal, etc.)
 - `components/layout/` -- app shell (LayoutShell, Header)
 
-**Admin API routes (`pages/api/admin/`):** check.ts, db.ts, sql.ts, stats.ts, users.ts — all protected by `withAdmin()`. `pages/api/dispatch/cura.ts` handles the share dispatch flow.
+**Admin API routes (`pages/api/admin/`):** backfill.ts, check.ts, db.ts, sql.ts, stats.ts, users.ts — all protected by `withAdmin()`. `pages/api/dispatch/cura.ts` handles the share dispatch flow.
 
 ## Key Database Tables
 
@@ -79,7 +79,7 @@ GEMINI_API_KEY                # Google Gemini API
 - UI Components: Use shadcn/ui components (`Button`, `Input`, `Card`, `Alert`, `ScrollArea`, etc.) instead of native HTML elements. Do not use `<button>` or `<input>` directly.
 - URL handling: Always use `normalizeUrl()` and `ensureProtocol()` from `lib/url.ts` for URL comparison and storage.
 - API responses: Use `apiError()` and `apiSuccess()` from `lib/api-response.ts` for consistent response format and automatic error logging.
-- Migrations: Supabase SQL migrations in `/supabase/migrations/` numbered sequentially (001-009).
+- Migrations: Supabase SQL migrations in `/supabase/migrations/` numbered sequentially (000-010).
 - PWA: Share Target API for Android. iOS uses clipboard paste workaround. PWA is disabled in development mode.
 - Error monitoring: Supabase-based error logging via `lib/error-logger.ts`. Admin Error Logs tab for viewing.
 - Git workflow: issue -> branch -> PR -> merge. Branch naming: `feat/issue-desc` or `fix/issue-desc`.

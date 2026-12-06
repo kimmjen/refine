@@ -43,7 +43,7 @@ export default function Header() {
 
   return (
     <div className="sticky top-0 z-50 w-full p-3">
-      <Card className="max-w-6xl mx-auto flex h-12 items-center justify-between px-3 rounded-xl border-border/50 bg-background/80 backdrop-blur-xl shadow-sm">
+      <Card className="max-w-6xl mx-auto flex h-12 items-center justify-between px-3 rounded-xl border border-border bg-card/90 backdrop-blur-xl shadow-xs">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2">
           <RefineLogo size={20} />

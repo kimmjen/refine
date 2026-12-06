@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getAuthUser } from '@/lib/auth';
+import { applyRateLimit } from '@/lib/server/rate-limit';
 
 const INVIDIOUS_INSTANCES = [
   'https://inv.tux.pizza',
@@ -14,6 +15,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!user) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
+  if (!applyRateLimit(user.id, res)) return;
 
   const { list } = req.query;
 
@@ -23,7 +25,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   for (const instance of INVIDIOUS_INSTANCES) {
     try {
-      const response = await fetch(`${instance}/api/v1/playlists/${list}`, {
+      const response = await fetch(`${instance}/api/v1/playlists/${encodeURIComponent(list)}`, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; Refine/1.0; +https://refine.app)'
         },

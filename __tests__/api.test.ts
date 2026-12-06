@@ -34,7 +34,7 @@ function createMockRes() {
         _ended: '',
         status: vi.fn(function (this: typeof res, code: number) { this._status = code; return this as NextApiResponse; }),
         json: vi.fn(function (this: typeof res, data: unknown) { this._json = data; return this as NextApiResponse; }),
-        end: vi.fn(function (this: typeof res, msg?: string) { this._ended = msg || ''; return this as NextApiResponse; }),
+        end: vi.fn(function (this: typeof res, msg?: unknown) { this._ended = typeof msg === 'string' ? msg : ''; return this as NextApiResponse; }),
         setHeader: vi.fn(),
         redirect: vi.fn(),
     };

@@ -15,7 +15,7 @@ interface iOSGuideModalProps {
     onClose: () => void;
 }
 
-export default function iOSGuideModal({ isOpen, onClose }: iOSGuideModalProps) {
+export default function IOSGuideModal({ isOpen, onClose }: iOSGuideModalProps) {
     const { t } = useTranslation('common');
 
     return (

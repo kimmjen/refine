@@ -67,7 +67,7 @@ export default function AddLinkModal({ isOpen, onClose, onSuccess, initialUrl }:
         fetch('/api/enrich-link', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
-          body: JSON.stringify({ linkId, url: formData.url }),
+          body: JSON.stringify({ linkId }),
         }).catch(() => { /* fire-and-forget */ });
       }
 

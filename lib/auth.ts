@@ -47,28 +47,25 @@ export function withAuth(
 }
 
 /**
+ * admin_users 테이블에 있는지만 확인.
+ * user_metadata는 사용자가 auth.updateUser로 직접 바꿀 수 있으므로 절대 신뢰하지 않음.
+ */
+export async function isAdminUser(userId: string): Promise<boolean> {
+  const { data, error } = await createSupabaseServerClient()
+    .from('admin_users')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  return !error && !!data;
+}
+
+/**
  * 어드민 권한 확인 — admin_users 테이블 기반
- * user_metadata 의존 제거, DB에서 직접 확인
  */
 export async function checkAdminRole(req: NextApiRequest): Promise<false | string> {
   const user = await getAuthUser(req);
   if (!user) return false;
-
-  const supabase = createSupabaseServerClient();
-
-  // 1차: admin_users 테이블 확인
-  const { data, error } = await supabase
-    .from('admin_users')
-    .select('user_id')
-    .eq('user_id', user.id)
-    .single();
-
-  if (!error) {
-    return data ? user.id : false;
-  }
-
-  // fallback: 테이블 미존재 시 user_metadata 확인
-  return user.user_metadata?.role === 'admin' ? user.id : false;
+  return (await isAdminUser(user.id)) ? user.id : false;
 }
 
 /**

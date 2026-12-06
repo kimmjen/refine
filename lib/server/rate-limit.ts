@@ -1,5 +1,6 @@
 import { NextApiResponse } from 'next';
 
+// shortcut: 프로세스 메모리 기반이라 서버리스/다중 인스턴스에선 인스턴스마다 따로 셈, 배포 규모 커지면 Upstash Redis 등으로 교체
 const requestCounts = new Map<string, { count: number, resetTime: number }>();
 
 const WINDOW_MS = 60 * 1000; // 1 minute

@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from '@/lib/supabase';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getAuthUser } from '@/lib/auth';
+import { applyRateLimit } from '@/lib/server/rate-limit';
 import { fetchOgMetadata } from '@/lib/server/scraper';
 import { classifyCategory, summarizeContent, extractTags } from '@/lib/gemini';
 import { detectPlatform, isLoginWallTitle, instagramFallbackTitle } from '@/lib/platforms';
@@ -21,6 +22,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!user) {
         return res.status(401).json({ error: 'Unauthorized' });
     }
+
+    if (!applyRateLimit(user.id, res)) return;
 
     const supabase = createSupabaseServerClient();
 

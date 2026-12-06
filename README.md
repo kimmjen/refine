@@ -257,6 +257,8 @@ Open [http://localhost:3000](http://localhost:3000)
 
 ### Supabase Setup
 
+> 📖 For detailed setup and troubleshooting, see the [**Setup & Troubleshooting Guide (SETUP_GUIDE.md)**](./docs/SETUP_GUIDE.md).
+
 1. Create a project at [supabase.com](https://supabase.com/) and copy the URL / keys into `.env.local`
 2. **Google OAuth** -- In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an OAuth 2.0 Client ID (Web application) with this authorized redirect URI:
 

@@ -53,16 +53,17 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid' }: Lin
       <motion.div variants={cardVariants} initial="hidden" animate="visible">
         <Link href={`/link/${id}`} className="block group active:scale-[0.98] transition-transform duration-100">
           <div className={cn(
-            "flex items-center gap-3 p-3 rounded-lg border border-transparent hover:border-border hover:bg-muted/50 transition-colors",
+            "flex items-center gap-3 p-2.5 rounded-xl border border-border bg-card hover:border-primary/40 hover:bg-muted/40 transition-all shadow-xs",
             is_read && "opacity-50"
           )}>
+            {/* Read Toggle Button */}
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={handleToggle}
-                  className="h-7 w-7 -m-1 rounded-full text-muted-foreground hover:text-foreground"
+                  className="h-7 w-7 rounded-full text-muted-foreground hover:text-foreground shrink-0"
                 >
                   {is_read ? <CheckCircle2 size={16} className="text-primary" /> : <Circle size={16} />}
                 </Button>
@@ -71,11 +72,34 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid' }: Lin
                 <p>{is_read ? t('mark_as_unread') : t('mark_as_read')}</p>
               </TooltipContent>
             </Tooltip>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{getSmartTitle()}</p>
-              <p className="text-[10px] text-muted-foreground">{displayPlatform} · {formatDate(created_at)}</p>
+
+            {/* Mini Thumbnail */}
+            <div className="relative h-12 w-16 rounded-lg bg-muted overflow-hidden shrink-0 border border-border">
+              {image_url ? (
+                <Image src={image_url} alt="" fill unoptimized className="object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <PlatformIcon platform={displayPlatform} size={18} className="text-muted-foreground/40" />
+                </div>
+              )}
             </div>
-            <Badge variant="secondary" className="text-[9px] h-5 rounded px-1.5 font-medium hidden sm:inline-flex">{displayCategory}</Badge>
+
+            {/* Title & Metadata */}
+            <div className="flex-1 min-w-0 pr-1">
+              <p className="text-xs sm:text-sm font-semibold text-foreground truncate leading-tight">
+                {getSmartTitle()}
+              </p>
+              <div className="flex items-center gap-1.5 mt-1 text-[10px] text-muted-foreground">
+                <span className="font-medium text-foreground/80">{displayPlatform}</span>
+                <span>·</span>
+                <span>{formatDate(created_at)}</span>
+              </div>
+            </div>
+
+            {/* Category Badge */}
+            <Badge variant="secondary" className="text-[10px] h-5 rounded-md px-2 font-medium shrink-0">
+              {displayCategory}
+            </Badge>
           </div>
         </Link>
       </motion.div>
@@ -87,12 +111,12 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid' }: Lin
     <motion.div variants={cardVariants} initial="hidden" animate="visible" className="h-full">
       <Link href={`/link/${id}`} className="block h-full group active:scale-[0.98] transition-transform duration-100">
         <Card className={cn(
-          "h-full flex flex-col overflow-hidden border-border/50 hover:border-border transition-colors rounded-lg",
+          "h-full flex flex-col overflow-hidden border border-border hover:border-primary/40 transition-all rounded-xl shadow-xs hover:shadow-sm",
           is_read && "opacity-50"
         )}>
-          <div className="relative aspect-[16/9] bg-muted">
+          <div className="relative aspect-[16/9] bg-muted border-b border-border/40">
             {image_url ? (
-              <Image src={image_url} alt="" fill className="object-cover" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
+              <Image src={image_url} alt="" fill unoptimized className="object-cover" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
             ) : (
               <div className="w-full h-full flex items-center justify-center">
                 <PlatformIcon platform={displayPlatform} size={32} className="text-muted-foreground/30" />

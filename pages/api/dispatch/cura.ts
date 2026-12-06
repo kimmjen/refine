@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from '@/lib/supabase';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getAuthUser } from '@/lib/auth';
+import { applyRateLimit } from '@/lib/server/rate-limit';
 import { getYoutubeInfo } from '@/lib/platforms/youtube';
 
 const CURA_API_BASE_URL = process.env.VITE_API_BASE_URL || 'http://localhost:8001';
@@ -23,6 +24,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!user || !authHeader) {
         return res.status(401).json({ error: 'Unauthorized' });
     }
+    if (!applyRateLimit(user.id, res)) return;
 
     try {
         const supabaseAdmin = createSupabaseServerClient();
@@ -46,7 +48,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
 
         // 4. Call CURA Backend
-        const curaResponse = await fetch(`${CURA_API_BASE_URL}/api/collections/${collectionId}/videos`, {
+        const curaResponse = await fetch(`${CURA_API_BASE_URL}/api/collections/${encodeURIComponent(String(collectionId))}/videos`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
