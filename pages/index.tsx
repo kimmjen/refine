@@ -64,6 +64,26 @@ export default function Home() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [isDeletingBulk, setIsDeletingBulk] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!session?.access_token) {
+      setIsAdmin(false);
+      return;
+    }
+    let cancelled = false;
+    fetch(apiUrl('/api/admin/check'), {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    })
+      .then((res) => (res.ok ? res.json() : { isAdmin: false }))
+      .then((data) => {
+        if (!cancelled) setIsAdmin(Boolean(data.isAdmin));
+      })
+      .catch(() => {
+        if (!cancelled) setIsAdmin(false);
+      });
+    return () => { cancelled = true; };
+  }, [session?.access_token]);
 
   // Data logic — delegated to custom hook
   const {
@@ -206,7 +226,7 @@ export default function Home() {
           <div className="flex items-center gap-2 min-w-0">
             <h2 className="text-base font-bold text-foreground truncate">{t('all_links')}</h2>
             <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-xs font-semibold shrink-0">
-              {isGuest ? displayTotalCount : `${displayTotalCount} / ${MAX_LINKS_PER_USER}`}
+              {isGuest || isAdmin ? displayTotalCount : `${displayTotalCount} / ${MAX_LINKS_PER_USER}`}
             </span>
           </div>
 

@@ -271,7 +271,7 @@ describe('API: save-shared-content', () => {
         const mockUploadImage = vi.fn();
         const mockCollectPlatformMetadata = vi.fn();
 
-        vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'user-1' }) }));
+        vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'user-1' }), isAdminUser: vi.fn().mockResolvedValue(false) }));
         vi.doMock('@/lib/platforms', () => ({ detectPlatform: vi.fn().mockReturnValue('web') }));
         vi.doMock('@/lib/server/scraper', () => ({ fetchOgMetadata: mockFetchOgMetadata }));
         vi.doMock('@/lib/server/storage', () => ({ uploadImageToStorage: mockUploadImage }));
@@ -314,7 +314,7 @@ describe('API: save-shared-content', () => {
 
     it('returns 403 LINK_LIMIT_REACHED when user has reached 100 links', async () => {
         vi.resetModules();
-        vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'user-limit-test' }) }));
+        vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'user-limit-test' }), isAdminUser: vi.fn().mockResolvedValue(false) }));
         vi.doMock('@/lib/platforms', () => ({ detectPlatform: vi.fn().mockReturnValue('web') }));
         const queryBuilder = {
             select: vi.fn().mockReturnThis(),
@@ -336,6 +336,33 @@ describe('API: save-shared-content', () => {
 
         expect(res._status).toBe(403);
         expect(res._json).toEqual({ error: 'LINK_LIMIT_REACHED', limit: 100 });
+    });
+
+    it('allows admin users to bypass the 100-link limit', async () => {
+        vi.resetModules();
+        vi.doMock('@/lib/auth', () => ({ getAuthUser: vi.fn().mockResolvedValue({ id: 'admin-1' }), isAdminUser: vi.fn().mockResolvedValue(true) }));
+        vi.doMock('@/lib/platforms', () => ({ detectPlatform: vi.fn().mockReturnValue('web') }));
+        const insertBuilder = {
+            insert: vi.fn().mockReturnThis(),
+            select: vi.fn().mockReturnThis(),
+            single: vi.fn().mockResolvedValue({ data: { id: 101 }, error: null }),
+        };
+        vi.doMock('@/lib/supabase', () => ({
+            createSupabaseServerClient: vi.fn().mockReturnValue({ from: vi.fn().mockReturnValue(insertBuilder) }),
+        }));
+
+        const { default: handler } = await import('../pages/api/save-shared-content');
+        const req = createMockReq({
+            method: 'POST',
+            body: { url: 'https://example.com', title: 'Admin Link' },
+            socket: { remoteAddress: '127.0.0.1' } as NextApiRequest['socket'],
+        });
+        const res = createMockRes();
+
+        await handler(req, res);
+
+        expect(res._status).toBe(200);
+        expect(res._json).toEqual({ success: true, linkId: 101 });
     });
 });
 
