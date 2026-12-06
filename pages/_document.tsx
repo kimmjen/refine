@@ -14,7 +14,8 @@ export default function Document() {
 
         {/* PWA Manifest */}
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#E6E7E3" />
+        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#030712" media="(prefers-color-scheme: dark)" />
 
         {/* DNS Prefetch - 외부 리소스 미리 연결 */}
         <link rel="dns-prefetch" href="https://img.youtube.com" />

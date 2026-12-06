@@ -254,5 +254,8 @@
     "no_notes": "No notes written.",
 
     "saved_on": "Saved on {{date}}",
-    "loading_playlist": "Loading playlist info..."
+    "loading_playlist": "Loading playlist info...",
+    "offline_title": "You're offline",
+    "offline_description": "Please check your network connection and try again.",
+    "offline_retry": "Retry"
 }

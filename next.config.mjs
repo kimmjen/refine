@@ -8,6 +8,9 @@ const withPWA = withPWAInit({
   reloadOnOnline: true,
   swcMinify: true,
   disable: process.env.NODE_ENV === "development", // 개발 중에는 끄기
+  fallbacks: {
+    document: "/_offline",
+  },
   workboxOptions: {
     disableDevLogs: true,
     exclude: [/dynamic-css-manifest\.json$/],
