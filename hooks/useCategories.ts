@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
 import { useToast } from '@/components/common/Toast';
+import { apiUrl } from '@/lib/api-url';
 
 export interface Category {
     id: number;
@@ -43,7 +44,7 @@ export function useCategories(): UseCategoriesReturn {
         setError(null);
         try {
             const headers = await getAuthHeaders();
-            const res = await fetch('/api/categories', { headers });
+            const res = await fetch(apiUrl('/api/categories'), { headers });
             if (!res.ok) throw new Error('Failed to fetch');
             const data = await res.json();
             setCategories(data.categories || []);
@@ -62,7 +63,7 @@ export function useCategories(): UseCategoriesReturn {
     const addCategory = async (name: string): Promise<boolean> => {
         try {
             const headers = await getAuthHeaders();
-            const res = await fetch('/api/categories', {
+            const res = await fetch(apiUrl('/api/categories'), {
                 method: 'POST',
                 headers,
                 body: JSON.stringify({ name }),
@@ -90,7 +91,7 @@ export function useCategories(): UseCategoriesReturn {
     const deleteCategory = async (id: number): Promise<boolean> => {
         try {
             const headers = await getAuthHeaders();
-            const res = await fetch(`/api/categories?id=${id}`, {
+            const res = await fetch(apiUrl(`/api/categories?id=${id}`), {
                 method: 'DELETE',
                 headers,
             });
@@ -110,7 +111,7 @@ export function useCategories(): UseCategoriesReturn {
     ): Promise<boolean> => {
         try {
             const headers = await getAuthHeaders();
-            const res = await fetch('/api/categories', {
+            const res = await fetch(apiUrl('/api/categories'), {
                 method: 'PATCH',
                 headers,
                 body: JSON.stringify({ orders }),

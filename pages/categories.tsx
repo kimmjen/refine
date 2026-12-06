@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { ArrowLeft, Plus, Trash2, GripVertical, Loader2, Tag } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
+import { apiUrl } from '@/lib/api-url';
 import LayoutShell from '@/components/layout/LayoutShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -56,7 +57,7 @@ export default function CategoriesPage() {
 
         try {
             // Fetch categories
-            const res = await fetch('/api/categories', {
+            const res = await fetch(apiUrl('/api/categories'), {
                 headers: { 'Authorization': `Bearer ${session?.access_token}` },
             });
             const result = await res.json();
@@ -100,7 +101,7 @@ export default function CategoriesPage() {
         const { data: { session } } = await supabase.auth.getSession();
 
         try {
-            const res = await fetch('/api/categories', {
+            const res = await fetch(apiUrl('/api/categories'), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -134,7 +135,7 @@ export default function CategoriesPage() {
         const { data: { session } } = await supabase.auth.getSession();
 
         try {
-            const res = await fetch(`/api/categories?id=${id}`, {
+            const res = await fetch(apiUrl(`/api/categories?id=${id}`), {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${session?.access_token}` },
             });
@@ -180,7 +181,7 @@ export default function CategoriesPage() {
         const { data: { session } } = await supabase.auth.getSession();
 
         try {
-            const res = await fetch('/api/categories', {
+            const res = await fetch(apiUrl('/api/categories'), {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',

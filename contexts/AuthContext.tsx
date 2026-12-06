@@ -3,12 +3,15 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
+import { loginWithTossBridge } from '@/lib/toss';
+import { apiUrl } from '@/lib/api-url';
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   isLoading: boolean;
   signInWithGoogle: () => Promise<void>;
+  signInWithToss: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -60,6 +63,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const signInWithToss = async () => {
+    const { authorizationCode, referrer } = await loginWithTossBridge();
+    const res = await fetch(apiUrl('/api/auth/toss'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ authorizationCode, referrer }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.access_token || !data.refresh_token) {
+      throw new Error(data.error || 'Toss sign in failed');
+    }
+    const { error } = await supabase.auth.setSession({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+    });
+    if (error) {
+      console.error('Toss setSession error:', error);
+      throw error;
+    }
+  };
+
   const signInWithEmail = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
       email,
@@ -80,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, isLoading, signInWithGoogle, signInWithEmail, signOut }}>
+    <AuthContext.Provider value={{ user, session, isLoading, signInWithGoogle, signInWithToss, signInWithEmail, signOut }}>
       {children}
     </AuthContext.Provider>
   );

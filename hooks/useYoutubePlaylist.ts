@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
+import { apiUrl } from '@/lib/api-url';
 
 export interface YoutubeVideo {
     title: string;
@@ -46,7 +47,7 @@ export function useYoutubePlaylist({ listId, initialVideoId }: UseYoutubePlaylis
                     : {};
 
                 try {
-                    const res = await fetch(`/api/playlist?list=${listId}`, { headers });
+                    const res = await fetch(apiUrl(`/api/playlist?list=${listId}`), { headers });
                     if (!res.ok) throw new Error('Network response was not ok');
                     const data = await res.json();
                     if (data.videos) {

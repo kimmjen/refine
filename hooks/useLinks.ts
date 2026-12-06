@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { SharedLink } from '@/types/db';
 import { useAuth } from '@/contexts/AuthContext';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
+import { apiUrl } from '@/lib/api-url';
 
 const PAGE_SIZE = 20;
 
@@ -171,7 +172,7 @@ export function useLinks(options: UseLinksOptions): UseLinksReturn {
         }
 
         try {
-            await fetch('/api/toggle-read', {
+            await fetch(apiUrl('/api/toggle-read'), {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
                 body: JSON.stringify({ id, is_read: newStatus }),

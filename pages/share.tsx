@@ -6,6 +6,7 @@ import Head from 'next/head';
 import { CATEGORIES } from '@/lib/constants';
 import { formatDate, cn } from '@/lib/utils';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
+import { apiUrl } from '@/lib/api-url';
 import RefineLogo from '@/components/common/RefineLogo';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,7 +56,7 @@ export default function SharePage() {
     setCheckingDuplicate(true);
     try {
       const headers = await getAuthHeaders();
-      const res = await fetch(`/api/check-duplicate?url=${encodeURIComponent(url)}`, { headers });
+      const res = await fetch(apiUrl(`/api/check-duplicate?url=${encodeURIComponent(url)}`), { headers });
       const data = await res.json();
       setDuplicateInfo(data);
     } catch (err) {
@@ -99,7 +100,7 @@ export default function SharePage() {
     setStatus('saving');
     try {
       const headers = await getAuthHeaders();
-      const response = await fetch('/api/save-shared-content', {
+      const response = await fetch(apiUrl('/api/save-shared-content'), {
         method: 'POST',
         headers,
         body: JSON.stringify({ ...linkData, category: selectedCategory }),
@@ -108,7 +109,7 @@ export default function SharePage() {
       const { linkId } = await response.json();
 
       if (linkId) {
-        fetch('/api/enrich-link', {
+        fetch(apiUrl('/api/enrich-link'), {
           method: 'POST',
           headers,
           body: JSON.stringify({ linkId }),

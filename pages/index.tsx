@@ -24,9 +24,9 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { useTranslation } from 'next-i18next';
 import nextI18NextConfig from '@/next-i18next.config.js';
 
-export const getServerSideProps = async ({ locale }: { locale: string }) => ({
+export const getStaticProps = async ({ locale }: { locale?: string }) => ({
   props: {
-    ...(await serverSideTranslations(locale, ['common'], nextI18NextConfig)),
+    ...(await serverSideTranslations(locale ?? 'en', ['common'], nextI18NextConfig)),
   },
 });
 

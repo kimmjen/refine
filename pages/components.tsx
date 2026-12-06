@@ -30,6 +30,7 @@ import { Plus, ChevronDown, AlertTriangle, Info, Check, X, Loader2, CheckCircle2
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/contexts/AuthContext';
+import { apiUrl } from '@/lib/api-url';
 import { motion } from 'framer-motion';
 
 import LinkDetailCard from '@/components/modules/link/LinkDetailCard';
@@ -50,7 +51,7 @@ export default function ComponentsPage() {
             return;
         }
         let cancelled = false;
-        fetch('/api/admin/check', {
+        fetch(apiUrl('/api/admin/check'), {
             headers: { Authorization: `Bearer ${session.access_token}` },
         })
             .then((res) => (res.ok ? res.json() : { isAdmin: false }))

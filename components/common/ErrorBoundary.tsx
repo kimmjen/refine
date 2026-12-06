@@ -1,5 +1,6 @@
 import { Component, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { apiUrl } from '@/lib/api-url';
 
 interface Props {
   children: ReactNode;
@@ -25,7 +26,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     console.error('ErrorBoundary caught an error:', error);
 
     // Send to error logging API
-    fetch('/api/error-log', {
+    fetch(apiUrl('/api/error-log'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

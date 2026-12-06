@@ -63,3 +63,4 @@ supabase/config.toml
 public/toss-logo-*
 public/screenshots/
 docs/screenshots/screenshot-*.png
+*.ait

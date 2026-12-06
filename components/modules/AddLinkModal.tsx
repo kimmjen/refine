@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from 'next-i18next';
+import { apiUrl } from '@/lib/api-url';
 
 interface AddLinkModalProps {
   isOpen: boolean;
@@ -37,7 +38,7 @@ export default function AddLinkModal({ isOpen, onClose, onSuccess, initialUrl }:
     setCheckingDuplicate(true);
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/check-duplicate?url=${encodeURIComponent(formData.url)}`, { headers: session ? { 'Authorization': `Bearer ${session.access_token}` } : {} });
+        const res = await fetch(apiUrl(`/api/check-duplicate?url=${encodeURIComponent(formData.url)}`), { headers: session ? { 'Authorization': `Bearer ${session.access_token}` } : {} });
         if (res.ok) setDuplicateInfo(await res.json());
       } catch (e) { console.error(e); }
       finally { setCheckingDuplicate(false); }
@@ -59,12 +60,12 @@ export default function AddLinkModal({ isOpen, onClose, onSuccess, initialUrl }:
     if (!session) { setError('Please sign in'); return; }
     setLoading(true); setError('');
     try {
-      const res = await fetch('/api/save-shared-content', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` }, body: JSON.stringify(formData) });
+      const res = await fetch(apiUrl('/api/save-shared-content'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` }, body: JSON.stringify(formData) });
       if (!res.ok) throw new Error((await res.json()).error || 'Failed');
       const { linkId } = await res.json();
 
       if (linkId) {
-        fetch('/api/enrich-link', {
+        fetch(apiUrl('/api/enrich-link'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
           body: JSON.stringify({ linkId }),

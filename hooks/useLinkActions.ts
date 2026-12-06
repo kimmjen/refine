@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { SharedLink } from '@/types/db';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/common/Toast';
+import { apiUrl } from '@/lib/api-url';
 
 interface UseLinkActionsProps {
     initialLink: SharedLink;
@@ -42,7 +43,7 @@ export function useLinkActions({ initialLink }: UseLinkActionsProps): UseLinkAct
         setIsDeleting(true);
 
         try {
-            const response = await fetch(`/api/delete-link?id=${link.id}`, {
+            const response = await fetch(apiUrl(`/api/delete-link?id=${link.id}`), {
                 method: 'DELETE',
                 headers: {
                     'Authorization': session?.access_token ? `Bearer ${session.access_token}` : ''
@@ -65,7 +66,7 @@ export function useLinkActions({ initialLink }: UseLinkActionsProps): UseLinkAct
         setLink({ ...link, is_read: newStatus });
 
         try {
-            const response = await fetch('/api/toggle-read', {
+            const response = await fetch(apiUrl('/api/toggle-read'), {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
@@ -85,7 +86,7 @@ export function useLinkActions({ initialLink }: UseLinkActionsProps): UseLinkAct
         setIsEditingCategory(false);
 
         try {
-            const res = await fetch('/api/update-link', {
+            const res = await fetch(apiUrl('/api/update-link'), {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',

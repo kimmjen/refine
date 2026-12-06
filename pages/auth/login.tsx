@@ -5,6 +5,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import RefineLogo from '@/components/common/RefineLogo';
 import { useAuth } from '@/contexts/AuthContext';
+import { isTossWebView } from '@/lib/toss';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,10 +33,15 @@ function GoogleIcon({ size = 16 }: { size?: number }) {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, isLoading: authLoading, signInWithGoogle, signInWithEmail } = useAuth();
+  const { user, isLoading: authLoading, signInWithGoogle, signInWithToss, signInWithEmail } = useAuth();
   const { t } = useTranslation('common');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [inTossApp, setInTossApp] = useState(false);
+
+  useEffect(() => {
+    setInTossApp(isTossWebView());
+  }, []);
 
   // Secret admin login state
   const [showAdminLogin, setShowAdminLogin] = useState(false);
@@ -69,8 +75,16 @@ export default function LoginPage() {
   const handleLogin = async () => {
     setIsLoading(true);
     setError(null);
-    try { await signInWithGoogle(); }
-    catch { setError(t('auth_login_failed')); setIsLoading(false); }
+    try {
+      if (inTossApp) {
+        await signInWithToss();
+      } else {
+        await signInWithGoogle();
+      }
+    } catch {
+      setError(t('auth_login_failed'));
+      setIsLoading(false);
+    }
   };
 
   const handleAdminLogin = async (e: React.FormEvent) => {
@@ -150,10 +164,10 @@ export default function LoginPage() {
                 </Button>
               </form>
             ) : (
-              // Google Login Button
+              // Toss or Google Login Button
               <Button variant="outline" onClick={handleLogin} disabled={isLoading} className="w-full h-10 gap-2 text-xs font-medium">
-                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
-                {t('auth_continue_with_google')}
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : (!inTossApp && <GoogleIcon />)}
+                {inTossApp ? t('auth_continue_with_toss') : t('auth_continue_with_google')}
               </Button>
             )}
           </CardContent>

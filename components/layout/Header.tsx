@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import RefineLogo from '@/components/common/RefineLogo';
 import { useTranslation } from 'next-i18next';
+import { apiUrl } from '@/lib/api-url';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +34,7 @@ export default function Header() {
       return;
     }
     let cancelled = false;
-    fetch('/api/admin/check', {
+    fetch(apiUrl('/api/admin/check'), {
       headers: { Authorization: `Bearer ${session.access_token}` },
     })
       .then((res) => (res.ok ? res.json() : { isAdmin: false }))

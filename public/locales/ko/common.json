@@ -257,5 +257,6 @@
     "loading_playlist": "플레이리스트 정보 로딩 중...",
     "offline_title": "오프라인 상태입니다",
     "offline_description": "네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
-    "offline_retry": "다시 시도"
+    "offline_retry": "다시 시도",
+    "auth_continue_with_toss": "토스로 계속하기"
 }

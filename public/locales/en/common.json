@@ -257,5 +257,6 @@
     "loading_playlist": "Loading playlist info...",
     "offline_title": "You're offline",
     "offline_description": "Please check your network connection and try again.",
-    "offline_retry": "Retry"
+    "offline_retry": "Retry",
+    "auth_continue_with_toss": "Continue with Toss"
 }
