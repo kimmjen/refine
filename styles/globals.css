@@ -102,3 +102,12 @@ input:disabled {
   animation: progress-indeterminate 1.5s infinite linear;
   transform-origin: left;
 }
+
+/* Prevent iOS Safari / WebView auto-zoom when focusing inputs (<16px triggers zoom) */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
