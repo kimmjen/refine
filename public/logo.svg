@@ -1,21 +1,17 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Background with gradient -->
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#1f2937"/>
-      <stop offset="100%" style="stop-color:#111827"/>
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#090d16"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  
-  <!-- Sparkles icon - scaled up from 24px viewBox -->
-  <g transform="translate(112, 112) scale(12)" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Center sparkle diamond (original Lucide path) -->
-    <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
-    <!-- Top-right plus (moved from top-left) -->
-    <path d="M19 3v4"/>
-    <path d="M17 5h4"/>
-    <!-- Bottom-left circle -->
-    <circle cx="5" cy="19" r="1.5" fill="#f8fafc" stroke="none"/>
+  <g transform="translate(88, 88) scale(14)">
+    <path
+      fill-rule="evenodd"
+      clip-rule="evenodd"
+      d="M6.5 3C5.39543 3 4.5 3.89543 4.5 5V20.25C4.5 20.847 5.16655 21.2016 5.6626 20.8693L12 16.625L18.3374 20.8693C18.8334 21.2016 19.5 20.847 19.5 20.25V5C19.5 3.89543 18.6046 3 17.5 3H6.5ZM12 6.2L13.15 9.15L16.1 10.3L13.15 11.45L12 14.4L10.85 11.45L7.9 10.3L10.85 9.15L12 6.2Z"
+      fill="#f8fafc"
+    />
   </g>
 </svg>
