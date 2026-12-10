@@ -24,11 +24,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const expectedAuth = process.env.TOSS_DISCONNECT_BASIC_AUTH?.trim();
   if (expectedAuth) {
-    const authHeader = req.headers.authorization || '';
-    const expectedHeader = expectedAuth.startsWith('Basic ')
-      ? expectedAuth
-      : `Basic ${expectedAuth}`;
-    if (!safeCompare(authHeader, expectedHeader)) {
+    const authHeader = (req.headers.authorization || '').trim();
+    const rawToken = expectedAuth.replace(/^Basic\s+/i, '');
+    const expectedBasic = `Basic ${rawToken}`;
+    if (!safeCompare(authHeader, expectedBasic) && !safeCompare(authHeader, rawToken)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
   }
