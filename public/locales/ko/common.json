@@ -271,5 +271,8 @@
     "deleted_success": "삭제되었습니다.",
     "export_links": "내보내기",
     "export_json": "JSON 내보내기",
-    "export_csv": "CSV 내보내기"
+    "export_csv": "CSV 내보내기",
+    "delete_account": "회원탈퇴",
+    "confirm_delete_account": "탈퇴하면 저장한 링크, 카테고리, 설정이 모두 삭제되며 되돌릴 수 없습니다. 탈퇴하시겠습니까?",
+    "delete_account_failed": "회원탈퇴에 실패했습니다. 잠시 후 다시 시도해 주세요."
 }

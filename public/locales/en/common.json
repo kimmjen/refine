@@ -271,5 +271,8 @@
     "deleted_success": "Deleted successfully.",
     "export_links": "Export",
     "export_json": "Export as JSON",
-    "export_csv": "Export as CSV"
+    "export_csv": "Export as CSV",
+    "delete_account": "Delete Account",
+    "confirm_delete_account": "Deleting your account permanently removes all saved links, categories and settings. This cannot be undone. Continue?",
+    "delete_account_failed": "Failed to delete account. Please try again later."
 }

@@ -30,3 +30,11 @@ export async function openExternalUrl(url: string): Promise<void> {
   }
   window.open(url, '_blank', 'noopener,noreferrer');
 }
+
+/**
+ * 링크 상세 경로. 토스 번들은 정적 export라 /link/[id]를 실제 id별로 만들 수 없으므로
+ * 정적 페이지 pages/link/index.tsx에 쿼리로 id를 넘긴다. (빌드 타임 env라 SSR/CSR 결과가 같음)
+ */
+export function linkDetailHref(id: number | string): string {
+  return process.env.NEXT_PUBLIC_IS_TOSS_APP === 'true' ? `/link/?id=${id}` : `/link/${id}`;
+}

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createSupabaseServerClient } from '@/lib/supabase';
+import { deleteUserAccount } from '@/lib/server/delete-account';
 
 function safeCompare(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
@@ -22,14 +23,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  // 미설정 시 거부 (열어두면 누구나 userKey만으로 계정을 삭제할 수 있음)
   const expectedAuth = process.env.TOSS_DISCONNECT_BASIC_AUTH?.trim();
-  if (expectedAuth) {
-    const authHeader = (req.headers.authorization || '').trim();
-    const rawToken = expectedAuth.replace(/^Basic\s+/i, '');
-    const expectedBasic = `Basic ${rawToken}`;
-    if (!safeCompare(authHeader, expectedBasic) && !safeCompare(authHeader, rawToken)) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
+  if (!expectedAuth) {
+    console.error('TOSS_DISCONNECT_BASIC_AUTH is not configured');
+    return res.status(503).json({ error: 'Disconnect callback is not configured' });
+  }
+  const authHeader = (req.headers.authorization || '').trim();
+  const rawToken = expectedAuth.replace(/^Basic\s+/i, '');
+  const expectedBasic = `Basic ${rawToken}`;
+  // 토스 문서: 헤더는 base64 인코딩, 디코딩 값이 콘솔 입력값과 같아야 함. env에 원문/인코딩값 어느 쪽을 넣어도 통과
+  const headerToken = authHeader.replace(/^Basic\s+/i, '');
+  const decodedHeader = Buffer.from(headerToken, 'base64').toString('utf8');
+  if (
+    !safeCompare(authHeader, expectedBasic) &&
+    !safeCompare(authHeader, rawToken) &&
+    !safeCompare(decodedHeader, rawToken)
+  ) {
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   const rawUserKey =
@@ -51,13 +62,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const userId = linkData?.user?.id;
     if (userId) {
-      await supabaseAdmin.from('links').delete().eq('user_id', userId);
-      await supabaseAdmin.from('categories').delete().eq('user_id', userId);
-      const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userId);
-      if (deleteError) {
-        console.error('Toss disconnect deleteUser error:', deleteError);
-        return res.status(500).json({ error: 'Failed to delete user' });
-      }
+      await deleteUserAccount(supabaseAdmin, userId);
     }
 
     return res.status(200).json({ success: true });

@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTranslation } from 'next-i18next';
+import { linkDetailHref } from '@/lib/toss';
 
 interface LinkCardProps {
   link: SharedLink;
@@ -67,7 +68,7 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid', selec
   if (viewMode === 'list') {
     return (
       <motion.div variants={cardVariants} initial="hidden" animate="visible">
-        <Link href={`/link/${id}`} onClick={handleCardClick} className="block group active:scale-[0.98] transition-transform duration-100">
+        <Link href={linkDetailHref(id)} onClick={handleCardClick} className="block group active:scale-[0.98] transition-transform duration-100">
           <div className={cn(
             "flex items-center gap-3 p-2.5 rounded-xl border border-border bg-card hover:border-primary/40 hover:bg-muted/40 transition-all shadow-xs",
             is_read && !selectionMode && "opacity-50",
@@ -127,7 +128,7 @@ const LinkCard = memo(({ link, delay = 0, onToggleRead, viewMode = 'grid', selec
   // GRID VIEW
   return (
     <motion.div variants={cardVariants} initial="hidden" animate="visible" className="relative h-full">
-      <Link href={`/link/${id}`} onClick={handleCardClick} className="block h-full group active:scale-[0.98] transition-transform duration-100">
+      <Link href={linkDetailHref(id)} onClick={handleCardClick} className="block h-full group active:scale-[0.98] transition-transform duration-100">
         <Card className={cn(
           "h-full flex flex-col overflow-hidden border border-border hover:border-primary/40 transition-all rounded-xl shadow-xs hover:shadow-sm",
           is_read && !selectionMode && "opacity-50",

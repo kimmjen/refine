@@ -36,6 +36,7 @@ export default function ProfilePage() {
   const [mounted, setMounted] = useState(false);
   const [stats, setStats] = useState<UserStats | null>(null);
   const [isDeletingAll, setIsDeletingAll] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [loadingStats, setLoadingStats] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const { t } = useTranslation('common');
@@ -123,6 +124,25 @@ export default function ProfilePage() {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    if (!session) return;
+    if (!confirm(t('confirm_delete_account'))) return;
+    setIsDeletingAccount(true);
+    try {
+      const res = await fetch(apiUrl('/api/delete-account'), {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${session.access_token}` },
+      });
+      if (!res.ok) throw new Error('Delete account failed');
+      // 계정이 이미 삭제돼 서버 로그아웃은 실패할 수 있음 → 로컬 세션만 정리
+      await signOut().catch(() => {});
+      router.replace('/');
+    } catch {
+      alert(t('delete_account_failed'));
+      setIsDeletingAccount(false);
+    }
+  };
+
   const handleDeleteAll = async () => {
     if (!session) return;
     if (!confirm(t('confirm_delete_all'))) return;
@@ -144,12 +164,14 @@ export default function ProfilePage() {
     }
   };
 
-  const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'kimmjen';
+  const isTossUser = user?.user_metadata?.provider === 'toss';
+  const userName = user?.user_metadata?.full_name || (!isTossUser && user?.email?.split('@')[0]) || 'Refine';
   const userAvatar = user?.user_metadata?.avatar_url;
-  const userEmail = user?.email || 'kkimmjen@gmail.com';
+  // 토스 계정의 이메일은 내부용 가상 주소(toss_<key>@toss.refine.app)라 표시하지 않음
+  const userEmail = isTossUser ? '' : user?.email || '';
   const createdAt = user?.created_at
     ? new Date(user.created_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
-    : '2026년 9월 9일';
+    : '';
 
   const themeOptions = [
     { value: 'light', label: t('settings_theme_light'), icon: Sun },
@@ -198,8 +220,8 @@ export default function ProfilePage() {
               )}
               <div className="min-w-0 flex-1">
                 <h1 className="text-base font-bold text-foreground truncate">{userName}</h1>
-                <p className="text-xs text-muted-foreground truncate">{userEmail}</p>
-                <p className="text-[11px] text-muted-foreground/70 mt-0.5">{t('settings_joined', { date: createdAt })}</p>
+                {userEmail && <p className="text-xs text-muted-foreground truncate">{userEmail}</p>}
+                {createdAt && <p className="text-[11px] text-muted-foreground/70 mt-0.5">{t('settings_joined', { date: createdAt })}</p>}
               </div>
             </CardContent>
 
@@ -383,6 +405,16 @@ export default function ProfilePage() {
                 <span>{t('sign_out')}</span>
               </button>
             </Card>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleDeleteAccount}
+              disabled={isDeletingAccount}
+              className="w-full mt-2 text-[11px] text-muted-foreground hover:text-destructive"
+            >
+              {isDeletingAccount && <Loader2 size={12} className="animate-spin" />}
+              {t('delete_account')}
+            </Button>
           </div>
         </div>
       </LayoutShell>
