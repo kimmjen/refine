@@ -17,6 +17,7 @@ import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import nextI18NextConfig from '@/next-i18next.config.js';
 import type { GetStaticProps } from 'next';
+import { linkDetailHref } from '@/lib/toss';
 
 interface DuplicateInfo {
   isDuplicate: boolean;
@@ -131,7 +132,7 @@ export default function SharePage() {
   };
 
   const handleGoToExisting = () => {
-    if (duplicateInfo?.existingLink) router.push(`/link/${duplicateInfo.existingLink.id}`);
+    if (duplicateInfo?.existingLink) router.push(linkDetailHref(duplicateInfo.existingLink.id));
   };
 
   // Loading/Status Screen

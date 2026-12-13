@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from 'next-i18next';
 import { apiUrl } from '@/lib/api-url';
 import { MAX_LINKS_PER_USER } from '@/lib/constants';
+import { linkDetailHref } from '@/lib/toss';
 
 interface AddLinkModalProps {
   isOpen: boolean;
@@ -118,7 +119,7 @@ export default function AddLinkModal({ isOpen, onClose, onSuccess, initialUrl }:
           {duplicateInfo?.isDuplicate && duplicateInfo.existingLink && (
             <div className="p-2 rounded-md bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 text-[10px] font-medium flex justify-between items-center">
               <span>{t('saved_on', { date: formatDate(duplicateInfo.existingLink.created_at) })}</span>
-              <Link href={`/link/${duplicateInfo.existingLink.id}`} onClick={onClose} className="font-bold underline">{t('view')}</Link>
+              <Link href={linkDetailHref(duplicateInfo.existingLink.id)} onClick={onClose} className="font-bold underline">{t('view')}</Link>
             </div>
           )}
           <Input placeholder={t('add_link_title_placeholder')} value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className="h-9 text-sm" />

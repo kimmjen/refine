@@ -13,7 +13,7 @@ pnpm dev          # Start dev server (Next.js with webpack — Turbopack intenti
 pnpm build        # Production build (also uses --webpack flag)
 pnpm start        # Run production server
 pnpm lint         # ESLint
-pnpm test         # Run all tests (vitest, 107 tests)
+pnpm test         # Run all tests (vitest, 122 tests)
 pnpm test:watch   # Watch mode
 pnpm test __tests__/auth.test.ts  # Run a single test file
 ```
@@ -79,7 +79,8 @@ GEMINI_API_KEY                # Google Gemini API
 - UI Components: Use shadcn/ui components (`Button`, `Input`, `Card`, `Alert`, `ScrollArea`, etc.) instead of native HTML elements. Do not use `<button>` or `<input>` directly.
 - URL handling: Always use `normalizeUrl()` and `ensureProtocol()` from `lib/url.ts` for URL comparison and storage.
 - API responses: Use `apiError()` and `apiSuccess()` from `lib/api-response.ts` for consistent response format and automatic error logging.
-- Migrations: Supabase SQL migrations in `/supabase/migrations/` numbered sequentially (000-010).
+- Migrations: Supabase SQL migrations in `/supabase/migrations/` numbered sequentially (000-011). The remote `supabase_migrations` history table is empty (migrations were applied by hand), so never run `supabase db push` — apply new files individually with `supabase db query --linked -f <file>`.
+- Apps-in-Toss: `pnpm build:toss` makes a static export (no API routes, no dynamic SSR). Link detail URLs must come from `linkDetailHref()` (`lib/toss.ts`), which uses `/link/?id=` in the Toss bundle. Account deletion goes through `deleteUserAccount()` (`lib/server/delete-account.ts`), shared by `/api/delete-account` and the Toss disconnect callback.
 - PWA: Share Target API for Android. iOS uses clipboard paste workaround. PWA is disabled in development mode.
 - Error monitoring: Supabase-based error logging via `lib/error-logger.ts`. Admin Error Logs tab for viewing.
 - Git workflow: issue -> branch -> PR -> merge. Branch naming: `feat/issue-desc` or `fix/issue-desc`.

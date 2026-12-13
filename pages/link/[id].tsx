@@ -16,62 +16,14 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import nextI18NextConfig from '@/next-i18next.config.js';
 import type { GetServerSideProps } from 'next';
 
-import { createSupabaseServerClient } from '@/lib/supabase';
 import { getDemoLinkDetail } from '@/lib/dummy-data';
 import { apiUrl } from '@/lib/api-url';
 import { isTossApp } from '@/lib/toss';
 
-export const getServerSideProps: GetServerSideProps = async ({ locale, params }) => {
-  const translations = await serverSideTranslations(locale ?? nextI18NextConfig.i18n.defaultLocale, ['common'], nextI18NextConfig);
-  const id = params?.id;
-  
-  if (!id || Array.isArray(id)) {
-    return { props: { ...translations, initialDetail: null } };
-  }
-
-  try {
-    const supabase = createSupabaseServerClient();
-    const [linkResult, imagesResult] = await Promise.all([
-      supabase
-        .from('shared_links')
-        .select('*, link_metadata(*)')
-        .eq('id', id)
-        .single(),
-      supabase
-        .from('link_images')
-        .select('*')
-        .eq('link_id', id)
-        .order('id', { ascending: true })
-    ]);
-
-    if (!linkResult.data) {
-      return { props: { ...translations, initialDetail: null } };
-    }
-
-    const { link_metadata, ...linkData } = linkResult.data;
-    const images = (imagesResult.data || []).map(img => {
-      if (img.storage_path) {
-        const { data: { publicUrl } } = supabase.storage
-          .from('shared_links')
-          .getPublicUrl(img.storage_path);
-        return publicUrl;
-      }
-      return img.original_url;
-    }).filter(Boolean);
-
-    return {
-      props: {
-        ...translations,
-        initialDetail: {
-          link: linkData,
-          metadata: link_metadata || null,
-          images
-        }
-      }
-    };
-  } catch {
-    return { props: { ...translations, initialDetail: null } };
-  }
+// 링크 데이터는 클라이언트에서 Bearer 토큰으로 /api/link/[id] 호출 (소유자 확인).
+// 서버 클라이언트는 RLS를 우회하므로 여기서 조회하면 id만으로 타인 링크가 노출됨.
+export const getServerSideProps: GetServerSideProps = async ({ locale }) => {
+  return { props: await serverSideTranslations(locale ?? nextI18NextConfig.i18n.defaultLocale, ['common'], nextI18NextConfig) };
 };
 
 const createFetcher = (token?: string) => (url: string) =>
@@ -88,7 +40,7 @@ interface LinkDetailData {
   images: string[];
 }
 
-export default function LinkDetail({ initialDetail }: { initialDetail?: LinkDetailData | null }) {
+export default function LinkDetail() {
   const router = useRouter();
   const { t } = useTranslation('common');
   const { session } = useAuth();
@@ -101,7 +53,6 @@ export default function LinkDetail({ initialDetail }: { initialDetail?: LinkDeta
     id && session ? apiUrl(`/api/link/${id}`) : null,
     fetcher,
     {
-      fallbackData: initialDetail || undefined,
       revalidateOnFocus: false,
       dedupingInterval: 10000,
     }
@@ -109,9 +60,9 @@ export default function LinkDetail({ initialDetail }: { initialDetail?: LinkDeta
 
   const demoDetail = !session && id && !Array.isArray(id) ? getDemoLinkDetail(Number(id)) : null;
 
-  const initialLink = data?.link || initialDetail?.link || demoDetail?.link;
-  const metadata = data?.metadata || initialDetail?.metadata || demoDetail?.metadata || null;
-  const images = data?.images || initialDetail?.images || demoDetail?.images || [];
+  const initialLink = data?.link || demoDetail?.link;
+  const metadata = data?.metadata || demoDetail?.metadata || null;
+  const images = data?.images || demoDetail?.images || [];
 
   const safeInitialLink = React.useMemo(() => initialLink || {} as SharedLink, [initialLink]);
 
