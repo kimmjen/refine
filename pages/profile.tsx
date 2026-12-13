@@ -8,6 +8,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
 import { apiUrl } from '@/lib/api-url';
 import { isTossApp } from '@/lib/toss';
+import { BusinessInfoFooter } from '@/components/common/LegalDocument';
+import { APP_VERSION } from '@/lib/constants';
 import LayoutShell from '@/components/layout/LayoutShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -331,7 +333,7 @@ export default function ProfilePage() {
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-foreground">{t('category_management')}</p>
-                    <p className="text-[11px] text-muted-foreground">카테고리 목록 및 태그 정리</p>
+                    <p className="text-[11px] text-muted-foreground">{t('category_management_desc')}</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-muted-foreground/60" />
@@ -349,7 +351,7 @@ export default function ProfilePage() {
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-foreground">{t('settings_export')} (JSON)</p>
-                    <p className="text-[11px] text-muted-foreground">저장된 전체 링크 JSON 파일로 내보내기</p>
+                    <p className="text-[11px] text-muted-foreground">{t('export_json_desc')}</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-muted-foreground/60" />
@@ -367,7 +369,7 @@ export default function ProfilePage() {
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-foreground">{t('export_csv')}</p>
-                    <p className="text-[11px] text-muted-foreground">엑셀/스프레드시트용 CSV 파일로 내보내기</p>
+                    <p className="text-[11px] text-muted-foreground">{t('export_csv_desc')}</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-muted-foreground/60" />
@@ -385,7 +387,7 @@ export default function ProfilePage() {
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-destructive">{t('delete_all')}</p>
-                    <p className="text-[11px] text-muted-foreground">저장된 모든 링크 한 번에 비우기</p>
+                    <p className="text-[11px] text-muted-foreground">{t('delete_all_desc')}</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-muted-foreground/60" />
@@ -415,6 +417,16 @@ export default function ProfilePage() {
               {isDeletingAccount && <Loader2 size={12} className="animate-spin" />}
               {t('delete_account')}
             </Button>
+          </div>
+
+          {/* 6. 약관·사업자 정보 */}
+          <div className="pt-2 text-center space-y-3">
+            <div className="flex justify-center gap-4 text-[11px] text-muted-foreground">
+              <Link href="/legal/terms" className="hover:text-foreground">{t('terms_of_service')}</Link>
+              <Link href="/legal/privacy" className="font-semibold hover:text-foreground">{t('privacy_policy')}</Link>
+            </div>
+            <BusinessInfoFooter className="text-left" />
+            <p className="text-[10px] text-muted-foreground/70">{t('app_version', { version: APP_VERSION })}</p>
           </div>
         </div>
       </LayoutShell>

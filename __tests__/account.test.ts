@@ -52,7 +52,7 @@ describe('deleteUserAccount', () => {
         await deleteUserAccount(supabase as never, 'u1');
 
         expect(removed).toEqual([['og/a.jpg', 'og/b.png']]);
-        expect(calls).toEqual(['delete:shared_links', 'delete:user_categories']);
+        expect(calls).toEqual(['delete:shared_links', 'delete:user_categories', 'delete:error_logs']);
         expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith('u1');
     });
 

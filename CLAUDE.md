@@ -81,6 +81,8 @@ GEMINI_API_KEY                # Google Gemini API
 - API responses: Use `apiError()` and `apiSuccess()` from `lib/api-response.ts` for consistent response format and automatic error logging.
 - Migrations: Supabase SQL migrations in `/supabase/migrations/` numbered sequentially (000-011). The remote `supabase_migrations` history table is empty (migrations were applied by hand), so never run `supabase db push` — apply new files individually with `supabase db query --linked -f <file>`.
 - Apps-in-Toss: `pnpm build:toss` makes a static export (no API routes, no dynamic SSR). Link detail URLs must come from `linkDetailHref()` (`lib/toss.ts`), which uses `/link/?id=` in the Toss bundle. Account deletion goes through `deleteUserAccount()` (`lib/server/delete-account.ts`), shared by `/api/delete-account` and the Toss disconnect callback.
+- Legal: `/legal/terms` and `/legal/privacy` describe what the code actually collects and where it goes. When you add data collection, a new third-party service, or change retention/deletion, update `pages/legal/privacy.tsx` and `POLICY_EFFECTIVE_DATE` in `lib/business-info.ts`. Business details live only in `lib/business-info.ts`.
+- Versioning: bump `package.json` `version` and `APP_VERSION` (`lib/constants.ts`) together (a test enforces it) and add a CHANGELOG entry on each release.
 - PWA: Share Target API for Android. iOS uses clipboard paste workaround. PWA is disabled in development mode.
 - Error monitoring: Supabase-based error logging via `lib/error-logger.ts`. Admin Error Logs tab for viewing.
 - Git workflow: issue -> branch -> PR -> merge. Branch naming: `feat/issue-desc` or `fix/issue-desc`.

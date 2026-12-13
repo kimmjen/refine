@@ -2,6 +2,26 @@
 
 All notable changes to the "Refine" project will be documented in this file.
 
+## [3.1.0] - 2026-12-14
+
+### Added
+- **Apps-in-Toss mini app**: Toss login (mTLS token exchange), static `.ait` bundle (`pnpm build:toss`), Toss disconnect callback.
+- **Account deletion** in Settings (`/api/delete-account`): removes links, categories, uploaded images, error logs and the account.
+- **Terms of Service / Privacy Policy** pages (`/legal/terms`, `/legal/privacy`), linked from login and Settings, with business information footer (`lib/business-info.ts`).
+- Guest preview mode, batch/all delete, JSON/CSV export, platform thumbnail fallback, offline page.
+- App version shown in Settings.
+
+### Changed
+- Per-user link limit (30, admins exempt); limit message no longer mentions a paid plan.
+- Server functions run in Seoul (`icn1`), same region as the database.
+
+### Security
+- Link detail pages no longer load data on the server; data is fetched only through the owner-checked API.
+- SSRF protection for server-side fetches of user URLs (`safeFetch`).
+- Admin role checked only from `admin_users`; admin DB functions executable only by `service_role` (migration 010).
+- Direct client INSERT on `shared_links` removed so the link limit can't be bypassed (migration 011).
+- Toss disconnect callback refuses requests when its secret is not configured.
+
 ## [3.0.0] - 2026-04-14
 
 ### Production Readiness Overhaul

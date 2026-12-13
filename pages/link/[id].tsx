@@ -43,7 +43,7 @@ interface LinkDetailData {
 export default function LinkDetail() {
   const router = useRouter();
   const { t } = useTranslation('common');
-  const { session } = useAuth();
+  const { session, isLoading: authLoading } = useAuth();
   const { id } = router.query;
   const inTossApp = isTossApp();
 
@@ -70,7 +70,10 @@ export default function LinkDetail() {
     initialLink: safeInitialLink
   });
 
-  if (error) {
+  // 비로그인 사용자가 데모가 아닌 링크를 열면 불러올 방법이 없으므로 무한 로딩 대신 '없음' 표시
+  const guestWithoutData = router.isReady && !authLoading && !session && !demoDetail;
+
+  if (error || guestWithoutData) {
     return (
       <LayoutShell>
         <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">

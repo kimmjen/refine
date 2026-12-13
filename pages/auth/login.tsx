@@ -173,6 +173,10 @@ export default function LoginPage() {
           </CardContent>
         </Card>
         <p className="mt-8 text-[9px] text-muted-foreground text-center max-w-xs">{t('auth_terms')}</p>
+        <p className="mt-2 flex gap-3 text-[10px] text-muted-foreground">
+          <Link href="/legal/terms" className="underline">{t('terms_of_service')}</Link>
+          <Link href="/legal/privacy" className="underline font-semibold">{t('privacy_policy')}</Link>
+        </p>
       </div>
     </>
   );

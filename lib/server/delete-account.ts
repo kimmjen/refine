@@ -27,7 +27,8 @@ export async function deleteUserAccount(supabase: SupabaseClient, userId: string
 
   // link_metadata / link_images는 shared_links FK CASCADE로,
   // ai_settings / user_settings / admin_users는 CREATE TABLE 시점부터 auth.users CASCADE라 deleteUser로 삭제됨
-  for (const table of ['shared_links', 'user_categories']) {
+  // error_logs는 FK가 SET NULL이라 계정 삭제만으로는 남으므로 직접 삭제 (개인정보처리방침 제3조)
+  for (const table of ['shared_links', 'user_categories', 'error_logs']) {
     const { error } = await supabase.from(table).delete().eq('user_id', userId);
     if (error) throw new Error(`Failed to delete ${table}: ${error.message}`);
   }
